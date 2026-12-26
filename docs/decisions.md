@@ -32,3 +32,6 @@ Card payments need a contract with a payment company. The first version does the
 
 ## 4. Spoken Arabic in the interface
 "شو بدك تعمل هلأ" instead of formal words. It fits Jordan and Palestine. For the Gulf and Egypt it needs a neutral version: texts are written inline as pairs, so this means a pass over the pages.
+
+## 5. Mowfir gives ideas, not code
+Mowfir (`MarshalLabs/mowfir-saas`) was read on 27 Dec 2026. It covers more modules (staff shifts, payroll, restaurants, supplier ratings), but it stores money as decimal numbers, accepts sale totals from the browser, and keeps its server in one file of 11,276 lines. Fixing those means rewriting its core. We took credit for returning buyers and the setup by type of business. Next candidates: quotes for wholesale, printed barcode labels, and working at the counter without internet.

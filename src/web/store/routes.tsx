@@ -5,7 +5,8 @@ import { limit, tenantBySlug } from "../../core/auth.ts";
 import { UserError, notFound, parsePhone, required, str, int, decimals } from "../../core/util.ts";
 import { withTenant, type Db, type Row } from "../../db.ts";
 import { PRODUCT_LIST } from "../../modules/catalog.ts";
-import { addUpsell, placeOrder, statusName, today, totals } from "../../modules/orders.ts";
+import { takeAsCode } from "../../modules/credit.ts";
+import { addUpsell, findCode, placeOrder, statusName, today, totals } from "../../modules/orders.ts";
 import { hit, readImage, validPreview } from "../../modules/store.ts";
 import { THEMES, starterHome, theme, themeCss, type Section } from "../../themes/index.ts";
 import { cookieOpts, done, fmtDate, form, imageUrl, ip, language, pick, sameOrigin, type C, type Env } from "../http.tsx";
@@ -143,7 +144,7 @@ store.get("/checkout", (c) => tenant(c, async (db) => {
   const code = (c.req.query("code") ?? "").toUpperCase().slice(0, 20); let off = 0, codeMsg = "";
   if (code) {
     await limit(`code:${ip(c)}`, 20, 600);
-    const d = await db.one("select * from discounts where code = $1 and active and (ends_on is null or ends_on >= $2) and (max_uses is null or uses < max_uses)", [code, today()]);
+    const d = await findCode(db, code);
     if (!d) codeMsg = t("الكود غير صالح أو منتهي.", "This code is not valid or has ended."); else if (sum < d.min_subtotal) codeMsg = t(`الكود للطلبات فوق ${cash(x, d.min_subtotal)}.`, `This code needs an order above ${cash(x, d.min_subtotal)}.`); else off = Math.min(sum, d.kind === "percent" ? Math.round((sum * d.value) / 100) : d.value);
   }
   const fee = zones[0] ? (zones[0].free_over !== null && sum - off >= zones[0].free_over ? 0 : zones[0].fee) : 0, tot = totals({ subtotal: sum, discount: off, shipping: fee, tax_bp: x.set.tax_bp, tax_inclusive: x.set.tax_inclusive });
@@ -181,15 +182,20 @@ store.get("/order/:token", (c) => tenant(c, async (db) => {
   c.header("Cache-Control", "no-store"); c.header("Referrer-Policy", "no-referrer");
   const items = await db.all("select * from order_items where order_id = $1", [o.id]), steps = ["new", "confirmed", "shipped", "delivered"], at = steps.indexOf(o.status);
   const f = o.funnel_id && o.status === "new" && Date.now() - o.created_at.getTime() < 30 * 60_000 && !items.some((i) => i.kind === "upsell") ? await db.one(`select f.upsell_price, v.price, p.name_ar, p.name_en, p.image from funnels f join variants v on v.id = f.upsell_variant join products p on p.id = v.product_id join stock_levels s on s.variant_id = v.id where f.id = $1 and p.status = 'active' and s.on_hand > s.reserved limit 1`, [o.funnel_id]) : null;
-  const S = (statusName as any)[o.status];
+  const S = (statusName as any)[o.status], won = o.status === "delivered" ? await db.one("select e.amount, k.code from credits e left join credits k on k.order_id = e.order_id and k.kind = 'taken' where e.order_id = $1 and e.kind = 'earned'", [o.id]) : null;
   return c.html(<Layout x={x} title={t(`طلب ${o.number}`, `Order ${o.number}`)} noindex bare><section class="wrap narrow order"><h1>{o.status === "new" ? t("وصلنا طلبك، شكرًا إلك", "We got your order, thank you") : S[x.lang === "ar" ? 0 : 1]}</h1>
     <p>{t(`رقم الطلب ${o.number}. احفظ هذه الصفحة عشان تتابع طلبك.`, `Order number ${o.number}. Keep this page to follow your order.`)}</p>
     {f && <form method="post" action={`${x.base}/order/${o.token}/add`} class="upsell" data-ajax><img src={imageUrl(f.image, x.base, 480)} alt="" width="120" height="120" /><div><strong>{t("ضيفها على نفس التوصيلة؟", "Add this to the same delivery?")}</strong><span>{pick(x.lang, f, "name")}</span><p class="price"><b>{cash(x, f.upsell_price)}</b>{f.price > f.upsell_price && <s>{cash(x, f.price)}</s>}</p><button class="btn">{t("ضيفها لطلبي", "Add to my order")}</button><p class="err" role="alert" hidden></p></div></form>}
     {at >= 0 && <ol class="steps">{steps.map((s, i) => <li class={i <= at ? "on" : ""} aria-current={i === at ? "step" : undefined}>{(statusName as any)[s][x.lang === "ar" ? 0 : 1]}</li>)}</ol>}
     {o.payment === "transfer" && !o.paid_at && <div class="pay"><strong>{t("بيانات التحويل", "Transfer details")}</strong><Paras text={x.set.transfer_note} /></div>}
-    <div class="receipt">{items.map((i) => <p><span>{i.name} × {i.qty}</span><b>{cash(x, i.total)}</b></p>)}{o.discount > 0 && <p><span>{t("الخصم", "Discount")}</span><b>-{cash(x, o.discount)}</b></p>}<p><span>{t("التوصيل", "Delivery")}</span><b>{o.shipping ? cash(x, o.shipping) : t("مجاني", "Free")}</b></p>{o.tax > 0 && <p><span>{x.set.tax_name}{o.tax_inclusive && t(" (ضمن السعر)", " (included)")}</span><b>{cash(x, o.tax)}</b></p>}<p class="t"><span>{o.payment === "cod" ? t("ادفع عند الاستلام", "Pay on delivery") : t("المجموع", "Total")}</span><b>{cash(x, o.total)}</b></p></div>
+    <div class="receipt">{items.map((i) => <p><span>{i.name} × {i.qty}</span><b>{cash(x, i.total)}</b></p>)}{o.discount > 0 && <p><span>{t("الخصم", "Discount")}</span><b>-{cash(x, o.discount)}</b></p>}<p><span>{t("التوصيل", "Delivery")}</span><b>{o.shipping ? cash(x, o.shipping) : t("مجاني", "Free")}</b></p>{o.tax > 0 && <p><span>{x.set.tax_name}{o.tax_inclusive && t(" (ضمن السعر)", " (included)")}</span><b>{cash(x, o.tax)}</b></p>}<p class="t"><span>{o.payment === "cod" && at < 3 ? t("ادفع عند الاستلام", "Pay on delivery") : t("المجموع", "Total")}</span><b>{cash(x, o.total)}</b></p></div>
+    {won && <div class="credit"><strong>{t(`إلك ${cash(x, won.amount)} لطلبك الجاي`, `You have ${cash(x, won.amount)} for your next order`)}</strong>{won.code ? <p>{t("اكتب هذا الكود وإنت بتطلب. بيشتغل مرة وحدة.", "Enter this code when you order. It works once.")} <b><bdi dir="ltr">{won.code}</bdi></b></p> : <form method="post" action={`${x.base}/order/${o.token}/credit`} data-ajax><button class="btn">{t("اعطيني الكود", "Give me the code")}</button><p class="err" role="alert" hidden></p></form>}</div>}
     <p class="fine">{fmtDate(o.created_at, x.lang, true)}</p>{x.set.phone && <p>{t("لتعديل الطلب اتصل على", "To change the order, call")} <a href={`tel:${x.set.phone}`}><bdi dir="ltr">{x.set.phone}</bdi></a></p>}</section></Layout>);
 }));
+store.post("/order/:token/credit", async (c) => {
+  await tenant(c, async (db) => { const o = await db.one("select id, customer_id from orders where token = $1 and status = 'delivered'", [c.req.param("token")]); if (!o?.customer_id) throw notFound(); return takeAsCode(db, o.customer_id, o.id); });
+  return done(c, `${c.get("base")}/order/${c.req.param("token")}`);
+});
 store.post("/order/:token/add", async (c) => { await tenant(c, (db) => addUpsell(db, c.req.param("token")!)); return done(c, `${c.get("base")}/order/${c.req.param("token")}`); });
 
 // ── sales pages ──

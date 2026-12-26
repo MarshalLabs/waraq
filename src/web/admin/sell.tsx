@@ -3,7 +3,7 @@ import { audit } from "../../core/audit.ts";
 import { can } from "../../core/permissions.ts";
 import { UserError, asUuid, notFound, oneOf, parseMoney, parsePhone, str, amount, decimals } from "../../core/util.ts";
 import { profitAndLoss } from "../../modules/accounting.ts";
-import { advance, markPaid, NEXT, sellNow, settle, statusName, today, type Status } from "../../modules/orders.ts";
+import { advance, markPaid, NEXT, findCode, sellNow, settle, statusName, today, type Status } from "../../modules/orders.ts";
 import { cash, db, done, fmtDate, form, imageUrl, need, pick, whatsapp, type Env } from "../http.tsx";
 import { Empty, F, Field, Num, Panel, Status_, Tabs } from "./view.tsx";
 import { fullStoreUrl, storeUrl } from "./shop.tsx";
@@ -127,15 +127,19 @@ sell.get("/pos", need("pos"), async (c) => {
   return c.html(<Panel c={c} title={t("بيع مباشر", "Sell now")} on="pos" wide>{vs.length ? <div class="pos" data-dec={decimals(cur)} data-cur={cash(c, 0).replace("0", "{}")} data-bp={set!.tax_inclusive ? 0 : set!.tax_bp}><div><input type="search" id="scan" placeholder={t("ابحث أو امسح الباركود", "Search or scan a barcode")} aria-label={t("ابحث أو امسح الباركود", "Search or scan a barcode")} autofocus />
     <div class="tiles">{vs.map((v) => <button type="button" data-id={v.id} data-price={v.price} data-free={v.free} data-name={pick(c.var.lang, v, "name") + (v.title ? ` (${v.title})` : "")} data-find={`${v.name_ar} ${v.name_en} ${v.sku}`.toLowerCase()} data-code={v.barcode ?? v.sku} disabled={v.free <= 0}><img src={imageUrl(v.image, "/app", 480)} alt="" loading="lazy" width="120" height="120" /><span>{pick(c.var.lang, v, "name")}{v.title && ` (${v.title})`}</span><b>{cash(c, v.price)}</b><small>{v.free > 0 ? t(`متوفر ${v.free}`, `${v.free} in stock`) : t("نفد", "Sold out")}</small></button>)}</div></div>
     <F c={c} action="/app/pos" class="bill"><h2>{t("الفاتورة", "Bill")}</h2><ul id="bill" data-empty={t("اكبس على منتج عشان تضيفه.", "Tap a product to add it.")}></ul><input type="hidden" name="items" />
-      <details><summary>{t("خصم أو زبون (اختياري)", "Discount or customer (optional)")}</summary><Field label={t("خصم", "Discount")}><input name="discount" inputmode="decimal" dir="ltr" /></Field><Field label={t("هاتف الزبون", "Customer's phone")}><input name="phone" type="tel" dir="ltr" /></Field><Field label={t("اسمه", "Name")}><input name="name" maxlength={120} /></Field></details>
+      <details><summary>{t("خصم أو زبون (اختياري)", "Discount or customer (optional)")}</summary><Field label={t("خصم", "Discount")}><input name="discount" inputmode="decimal" dir="ltr" /></Field><Field label={t("كود خصم أو رصيد", "Discount or credit code")}><input name="code" maxlength={20} dir="ltr" autocomplete="off" autocapitalize="characters" /></Field><p class="codemsg" role="status"></p><Field label={t("هاتف الزبون", "Customer's phone")}><input name="phone" type="tel" dir="ltr" /></Field><Field label={t("اسمه", "Name")}><input name="name" maxlength={120} /></Field></details>
       <p class="total"><span>{t("المطلوب", "To pay")}</span><b id="total"></b></p><Field label={t("الزبون دفع", "Customer gave")}><input id="given" inputmode="decimal" dir="ltr" /></Field><p class="total"><span>{t("الباقي إله", "Change")}</span><b id="change"></b></p><button class="btn big" disabled>{t("استلمت الكاش", "Cash received")}</button></F></div>
     : <Empty title={t("أضف منتجات أولًا", "Add products first")} text={t("بعدها بتبيع من هون بضغطة.", "Then you can sell from here with one tap.")} href="/app/products/new" cta={t("أضف منتج", "Add a product")} />}</Panel>);
+});
+sell.get("/pos/code", need("pos"), async (c) => {
+  const k = await db(c, (d) => findCode(d, (c.req.query("code") ?? "").slice(0, 20)));
+  return c.json(k ? { kind: k.kind, value: k.value, min: k.min_subtotal, text: k.min_subtotal ? c.var.t(`للفواتير من ${cash(c, k.min_subtotal)}`, `For bills from ${cash(c, k.min_subtotal)}`) : "" } : { error: c.var.t("الكود غير صالح أو منتهي.", "This code is not valid or has ended.") });
 });
 sell.post("/pos", need("pos"), async (c) => {
   const f = await form(c), s = c.get("session"); let raw: any; try { raw = JSON.parse(f.items || "[]"); } catch { raw = []; }
   if (!Array.isArray(raw) || !raw.length) throw new UserError("أضف منتجًا للفاتورة.", "Add a product to the bill.");
   const items = raw.slice(0, 60).map((x) => ({ variant_id: asUuid(x?.id), qty: Number(x?.q) })), phone = str(f, "phone") ? parsePhone(f.phone, s.country) : null, discount = str(f, "discount") ? parseMoney(f.discount, s.currency) : 0;
-  const r = await db(c, async (d) => { const o = await sellNow(d, items, phone, str(f, "name", 120), discount); await audit(d, "pos_sale", o.id, { total: o.total, discount }); return o; });
+  const r = await db(c, async (d) => { const o = await sellNow(d, items, phone, str(f, "name", 120), discount, str(f, "code", 20) || undefined); await audit(d, "pos_sale", o.id, { total: o.total, discount }); return o; });
   return done(c, "/app/pos", c.var.t(`تم البيع. فاتورة بقيمة ${cash(c, r.total)}.`, `Sold. The bill was ${cash(c, r.total)}.`));
 });
 

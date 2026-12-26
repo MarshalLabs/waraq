@@ -17,10 +17,10 @@ There is no syncing between shop, ERP and CRM because they are the same rows. On
 |---|---|---|---|
 | Order placed | pieces reserved | nothing yet | added or matched by phone |
 | Given to courier | leaves the shelf at average cost | stock → goods on the way | |
-| Delivered | | invoice, sale, tax, cost; cash is now "held by courier" | counts as accepted |
+| Delivered | | invoice, sale, tax, cost; cash is now "held by courier" | counts as accepted, earns credit if the shop turned that on |
 | Refused | back on the shelf | goods on the way → stock. No sale, no invoice | marked, and shown on the next order |
 | Courier pays | | courier → cash, minus the courier's fee | |
-| Returned | back on the shelf | credit note, money out | |
+| Returned | back on the shelf | credit note, money out | earned credit is taken back |
 
 ## Rules kept by the database, not by hope
 

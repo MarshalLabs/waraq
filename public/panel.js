@@ -47,15 +47,18 @@ if (st) { const d = +st.dataset.dec, run = () => ($("[data-net]").textContent = 
 // counter
 const pos = $(".pos");
 if (pos) {
-  const d = +pos.dataset.dec, bp = +pos.dataset.bp, bill = new Map(), list = $("#bill"), f = $(".bill"), cur = (v) => pos.dataset.cur.replace("{}", show(v, d)), scan = $("#scan"), tiles = $$(".tiles button");
+  const d = +pos.dataset.dec, bp = +pos.dataset.bp, bill = new Map(), list = $("#bill"), f = $(".bill"), cur = (v) => pos.dataset.cur.replace("{}", show(v, d)), scan = $("#scan"), tiles = $$(".tiles button"), msg = $(".codemsg", f); let deal = null, wait;
   const draw = () => {
     list.replaceChildren(...[...bill.values()].map((l) => { const li = document.createElement("li"), n = document.createElement("span"), q = document.createElement("div"), b = document.createElement("b"), minus = document.createElement("button"), plus = document.createElement("button"), c = document.createElement("output"); n.textContent = l.name; b.textContent = cur(l.price * l.q); minus.type = plus.type = "button"; minus.textContent = "−"; plus.textContent = "+"; minus.ariaLabel = ar ? "نقّص" : "Less"; plus.ariaLabel = ar ? "زيد" : "More"; c.textContent = l.q; minus.onclick = () => { l.q--; if (!l.q) bill.delete(l.id); draw(); }; plus.onclick = () => { if (l.q < l.free) l.q++; draw(); }; q.append(minus, c, plus); li.append(n, q, b); return li; }));
     if (!bill.size) list.textContent = list.dataset.empty;
-    let t = Math.max(0, [...bill.values()].reduce((s, l) => s + l.price * l.q, 0) - toUnits(f.discount.value, d)); t += Math.round(t * bp / 10000);
+    const sum = [...bill.values()].reduce((s, l) => s + l.price * l.q, 0), off = !f.code.value.trim() ? toUnits(f.discount.value, d) : !deal || deal.error || sum < deal.min ? 0 : deal.kind === "percent" ? Math.round((sum * deal.value) / 100) : deal.value;
+    f.discount.disabled = !!f.code.value.trim(); msg.textContent = f.code.value.trim() && deal ? deal.error ?? (off ? `−${cur(Math.min(off, sum))}` : deal.text) : "";
+    let t = Math.max(0, sum - off); t += Math.round(t * bp / 10000);
     $("#total").textContent = cur(t); const g = toUnits($("#given").value, d); $("#change").textContent = g >= t && bill.size ? cur(g - t) : ""; f.items.value = JSON.stringify([...bill.values()].map((l) => ({ id: l.id, q: l.q }))); $("button.big", f).disabled = !bill.size;
   };
   const add = (b) => { const l = bill.get(b.dataset.id) ?? { id: b.dataset.id, name: b.dataset.name, price: +b.dataset.price, free: +b.dataset.free, q: 0 }; if (l.q < l.free) l.q++; if (l.q) bill.set(l.id, l); draw(); };
   tiles.forEach((b) => b.addEventListener("click", () => add(b))); f.addEventListener("input", draw); draw();
+  f.code.addEventListener("input", () => { deal = null; clearTimeout(wait); const v = f.code.value.trim(); if (v) wait = setTimeout(async () => { try { const r = await (await fetch(`/app/pos/code?code=${encodeURIComponent(v)}`)).json(); if (f.code.value.trim() === v) { deal = r; draw(); } } catch { msg.textContent = offline; } }, 300); });
   scan.addEventListener("input", () => { const q = west(scan.value).toLowerCase(); tiles.forEach((b) => (b.hidden = !!q && !b.dataset.find.includes(scan.value.trim().toLowerCase()) && b.dataset.code !== q)); });
   scan.addEventListener("keydown", (e) => { if (e.key !== "Enter") return; e.preventDefault(); const v = west(scan.value), b = tiles.find((x) => x.dataset.code === v && !x.disabled) ?? tiles.find((x) => !x.hidden && !x.disabled); if (b) { add(b); scan.value = ""; tiles.forEach((x) => (x.hidden = false)); } });
 }

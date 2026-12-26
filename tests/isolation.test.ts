@@ -31,7 +31,7 @@ test("the app login cannot switch security off or become another role", async ()
   for (const q of ["alter table orders disable row level security", "drop policy tenant_only on orders", "create table evil(x int)", "set role kolshi_owner", "set session authorization kolshi_owner"]) await assert.rejects(rawAppPool.query(q), Error, q);
 });
 test("accounts, stock movements and the activity log cannot be rewritten", async () => {
-  for (const t of ["journal", "journal_lines", "stock_moves", "audit_log"]) { await assert.rejects(a.db((d) => d.run(`delete from ${t}`)), /permission denied/); await assert.rejects(a.db((d) => d.run(`update ${t} set id = id`)), /permission denied|identity|generated|can only be updated/); }
+  for (const t of ["journal", "journal_lines", "stock_moves", "audit_log", "credits"]) { await assert.rejects(a.db((d) => d.run(`delete from ${t}`)), /permission denied/); await assert.rejects(a.db((d) => d.run(`update ${t} set id = id`)), /permission denied|identity|generated|can only be updated/); }
   await assert.rejects(a.db((d) => d.run("delete from orders")), /permission denied/);
 });
 test("the database refuses an entry that does not balance", async () => {

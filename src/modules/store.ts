@@ -31,6 +31,15 @@ export function parseSections(json: string): Section[] {
   return r.data as Section[];
 }
 
+/** Categories to start with, by what the business sells. Buyers see one only after it has a product. */
+const STARTER: Record<string, [string, string][]> = {
+  khayt: [["نسائي", "Women"], ["رجالي", "Men"], ["أطفال", "Kids"]], waraq: [["كتب", "Books"], ["قرطاسية", "Stationery"], ["هدايا", "Gifts"]],
+  oud: [["عطور", "Perfumes"], ["بخور وعود", "Incense and oud"], ["أطقم هدايا", "Gift sets"]], rukn: [["غرف جلوس", "Living rooms"], ["غرف نوم", "Bedrooms"], ["ديكور", "Decor"]],
+  nabd: [["هواتف", "Phones"], ["سماعات", "Headphones"], ["إكسسوارات", "Accessories"]], zahr: [["عناية بالبشرة", "Skin care"], ["مكياج", "Make-up"], ["عناية بالشعر", "Hair care"]],
+  bunn: [["قهوة", "Coffee"], ["أدوات التحضير", "Brewing tools"], ["هدايا", "Gifts"]], khudra: [["عسل وزيوت", "Honey and oils"], ["أعشاب وبهارات", "Herbs and spices"], ["تمور ومكسرات", "Dates and nuts"]],
+  laab: [["ألعاب تعليمية", "Learning toys"], ["ألعاب جماعية", "Group games"], ["مستلزمات أطفال", "Kids' supplies"]], haraka: [["أحذية", "Shoes"], ["ملابس رياضية", "Sportswear"], ["معدات", "Equipment"]],
+  dahab: [["خواتم", "Rings"], ["أساور وسلاسل", "Bracelets and chains"], ["ساعات", "Watches"]], jumla: [["عدد يدوية", "Hand tools"], ["عدد كهربائية", "Power tools"], ["مستهلكات", "Supplies"]],
+};
 /** First-time setup of a new business: chart of accounts, main store room, home page, delivery areas. */
 export async function setupTenant(db: Db, t: { name: string; country: string; currency: string; theme: string; phone?: string }) {
   const th = theme(t.theme), home = JSON.stringify(starterHome(th));
@@ -38,6 +47,7 @@ export async function setupTenant(db: Db, t: { name: string; country: string; cu
   await db.run("insert into locations(name, is_default) values ('المخزن الرئيسي', true)");
   for (const [code, ar, en, type] of CHART) await db.run("insert into accounts(code, name_ar, name_en, type) values ($1,$2,$3,$4)", [code, ar, en, type]);
   await db.run("insert into pages(slug, title_ar, title_en, draft, live) values ('home','الرئيسية','Home',$1,$1)", [home]);
+  for (const [i, [ar, en]] of (STARTER[th.id] ?? []).entries()) await db.run("insert into categories(slug, name_ar, name_en, sort) values ($1,$2,$3,$4)", [ar.replace(/ /g, "-"), ar, en, i]);
   const u = t.currency === "JOD" ? 1000 : 100;
   const zones: [string, string, number, string][] = t.country === "PS"
     ? [["الضفة الغربية", "West Bank", 20 * u, "1-3"], ["القدس", "Jerusalem", 30 * u, "2-4"]]

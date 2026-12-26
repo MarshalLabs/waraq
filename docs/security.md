@@ -14,6 +14,7 @@ No system is unhackable, and this document does not say so. It says what is prot
 | Script in a name, note or page | Everything is escaped, pages are data and not HTML, and the browser is told to run only our own files | `shop.test.ts`, browser test |
 | Changing a price in the browser | The server reads every price from the database | `shop.test.ts` |
 | Buying more than exists, using a code twice, double clicks | Row locks and constraints | `money.test.ts`, `shop.test.ts` |
+| Using another buyer's credit by typing their phone | An order page opens only what that order earned. The full balance needs a team member | `credit.test.ts` |
 | Harmful picture | Only JPG, PNG, WebP. The picture is drawn again from its pixels, so hidden data and location are removed | `isolation.test.ts` |
 | An employee going too far | Five roles, checked on every request. Removing someone works at once. Activity log cannot be edited | `login.test.ts` |
 | A shop page attacking the panel | In production, shops live on another domain and never receive the panel's cookie | browser test |
@@ -30,6 +31,7 @@ Card numbers are never asked for or stored.
 4. **Someone who knows an owner's email can keep locking new logins** for 15 minutes. Open sessions continue.
 5. **Two-step login is offered, not forced.** Consider forcing it for owners.
 6. A cashier can give any discount at the counter. It is written in the activity log, but there is no limit.
-7. No flood protection beyond the per-address limits. Put a service such as Cloudflare in front.
-8. Order pages open with a secret link, without a login. They show the items and the total, not the address or phone.
-9. Privacy law (Jordan's Law 24 of 2023, and GDPR if you sell to Europe) needs a lawyer. The app can erase a person, but there is no contract or policy for shops yet.
+7. Buyer credit that was not used yet is not shown as a debt in the books. It appears as a discount when it is used. Ask an accountant if the amounts become large.
+8. No flood protection beyond the per-address limits. Put a service such as Cloudflare in front.
+9. Order pages open with a secret link, without a login. They show the items and the total, not the address or phone.
+10. Privacy law (Jordan's Law 24 of 2023, and GDPR if you sell to Europe) needs a lawyer. The app can erase a person, but there is no contract or policy for shops yet.

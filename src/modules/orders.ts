@@ -2,6 +2,7 @@ import type { Db, Row } from "../db.ts";
 import { token } from "../core/crypto.ts";
 import { UserError } from "../core/util.ts";
 import { post, type Line } from "./accounting.ts";
+import { earn, undo } from "./credit.ts";
 import { defaultLocation, next, putIn, release, reserve, takeOut } from "./inventory.ts";
 
 export type Status = "new" | "confirmed" | "shipped" | "delivered" | "cancelled" | "refused" | "returned";
@@ -144,6 +145,8 @@ export async function advance(db: Db, id: string, to: Status): Promise<Row> {
     await post(db, `مرتجع ${ref}، إشعار دائن لفاتورة ${o.invoice_no}`, "return", id,
       [["4900", s.goods, 0], ["4010", s.ship, 0], ["2100", s.tax, 0], [from, 0, o.total], ["1200", cost, 0], ["5000", 0, cost]]);
   }
+  if (to === "delivered") await earn(db, o);
+  if (to === "returned") await undo(db, o);
   await db.run("update orders set status = $2, updated_at = now() where id = $1", [id, to]);
   return { ...o, status: to };
 }
@@ -171,11 +174,12 @@ async function deliver(db: Db, o: Row, cost: number, goodsFrom: "1210" | "1200")
 }
 
 /** Counter sale: goods leave, the invoice is issued and cash is recorded in one step. */
-export async function sellNow(db: Db, items: NewItem[], phone: string | null, name: string, discount: number) {
-  const r = await placeOrder(db, { channel: "pos", payment: "cash", items, phone: phone ?? undefined, name, discount });
+export async function sellNow(db: Db, items: NewItem[], phone: string | null, name: string, discount: number, code?: string) {
+  const r = await placeOrder(db, { channel: "pos", payment: "cash", items, phone: phone ?? undefined, name, discount, code });
   const o = (await db.one("select * from orders where id = $1", [r.id]))!;
   const li = await db.all("select id, variant_id, qty, cost from order_items where order_id = $1", [r.id]);
   await deliver(db, o, await fixCost(db, o, li), "1200");
+  await earn(db, o);
   await db.run("update orders set status = 'delivered', paid_at = now(), updated_at = now() where id = $1", [r.id]);
   return r;
 }
@@ -197,4 +201,6 @@ export async function settle(db: Db, ids: string[], fee: number, to: "1000" | "1
   }
   return sum - fee;
 }
+export const findCode = (db: Db, code: string) =>
+  db.one("select * from discounts where code = $1 and active and (ends_on is null or ends_on >= $2) and (max_uses is null or uses < max_uses)", [code.trim().toUpperCase(), today()]);
 export const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Amman" });
