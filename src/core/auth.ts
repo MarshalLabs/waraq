@@ -1,11 +1,14 @@
 import { iam, iamTx } from "../db.ts";
 import { checkPassword, checkTotp, hashPassword, newTotpSecret, open, seal, sha256, token, wasteTime } from "./crypto.ts";
 import { UserError } from "./util.ts";
+import { config } from "../config.ts";
+import { queue } from "../modules/outbox.ts";
 import type { Role } from "./permissions.ts";
+import { standing, type Standing } from "../modules/plans.ts";
 
 export interface Session {
   token: string; userId: string; userName: string; email: string; mfaPending: boolean; totpEnabled: boolean;
-  tenantId: string | null; slug: string; tenantName: string; country: string; currency: string; role: Role | null; createdAt: Date;
+  tenantId: string | null; slug: string; tenantName: string; country: string; currency: string; role: Role | null; createdAt: Date; verified: boolean; standing: Standing;
 }
 type Meta = { ip: string; ua: string };
 
@@ -43,14 +46,15 @@ export async function loadSession(t: string): Promise<Session | null> {
     `update iam.sessions s set last_seen_at = now()
        from iam.users u
       where s.token_hash = $1 and u.id = s.user_id and s.expires_at > now() and s.last_seen_at > now() - interval '12 hours'
-      returning s.tenant_id, s.mfa_pending, s.created_at, u.id, u.name, u.email, u.totp_enabled`, [sha256(t)]);
+      returning s.tenant_id, s.mfa_pending, s.created_at, u.id, u.name, u.email, u.totp_enabled, u.email_verified_at`, [sha256(t)]);
   if (!r) return null;
   const m = r.tenant_id && await iam.one(
-    `select m.role, t.slug, t.name, t.country, t.currency from iam.memberships m join iam.tenants t on t.id = m.tenant_id
+    `select m.role, t.slug, t.name, t.country, t.currency, t.plan, t.paid_until, t.trial_ends_at from iam.memberships m join iam.tenants t on t.id = m.tenant_id
       where m.tenant_id = $1 and m.user_id = $2 and t.status = 'active'`, [r.tenant_id, r.id]);
   return {
     token: t, userId: r.id, userName: r.name, email: r.email, mfaPending: r.mfa_pending, totpEnabled: r.totp_enabled, createdAt: r.created_at,
     tenantId: m ? r.tenant_id : null, slug: m?.slug ?? "", tenantName: m?.name ?? "", country: m?.country ?? "JO", currency: m?.currency ?? "JOD", role: m?.role ?? null,
+    verified: !!r.email_verified_at, standing: standing({ plan: m?.plan ?? "trial", paidUntil: m?.paid_until ?? null, trialUntil: m?.trial_ends_at ?? new Date(0) }),
   };
 }
 
@@ -190,4 +194,49 @@ export async function setRole(s: Session, userId: string, role: Role | null, m: 
   if (!role) await iam.run("delete from iam.sessions where tenant_id = $1 and user_id = $2", [s.tenantId, userId]);
   await event(role ? "role_changed" : "member_removed", m, userId, s.tenantId, role ?? "");
 }
-export const tenantBySlug = (slug: string) => iam.one("select id, slug, name, country, currency from iam.tenants where slug = $1 and status = 'active'", [slug]);
+export const tenantBySlug = (slug: string) => iam.one("select id, slug, name, country, currency, plan, paid_until, trial_ends_at from iam.tenants where slug = $1 and status = 'active'", [slug]);
+
+// ── links in emails: forgotten password and proving the address ──
+async function emailKey(user: string, kind: "reset" | "verify", hours: number) {
+  const t = token(); await iam.run("insert into iam.email_keys(token_hash, user_id, kind, expires_at) values ($1,$2,$3, now() + make_interval(hours => $4))", [sha256(t), user, kind, hours]); return t;
+}
+/** Always answers the same way and takes the same path, so nobody can find out which emails have accounts. */
+export async function askReset(email: string, m: Meta, ar: boolean) {
+  await limit(`reset-ip:${m.ip}`, 10, 3600); await limit(`reset:${email}`, 3, 3600);
+  const u = await iam.one("select id from iam.users where email = $1", [email]); if (!u) return;
+  const link = `${config.origin}/reset/${await emailKey(u.id, "reset", 1)}`; await event("reset_asked", m, u.id);
+  await queue({ channel: "email", kind: "reset", to: email, subject: ar ? "كلمة مرور جديدة لحسابك في كلشي" : "A new password for your Kolshi account", body: ar ? `وصلنا طلب لتغيير كلمة مرورك. الرابط شغّال ساعة واحدة ومرة واحدة.\n${link}\nإذا مش إنت اللي طلبت، تجاهل الرسالة. كلمة مرورك ما تغيّرت.` : `Someone asked to change your password. The link works once, for one hour.\n${link}\nIf it was not you, ignore this email. Your password has not changed.` });
+}
+export const readKey = (t: string, kind: "reset" | "verify") => iam.one("select k.user_id, u.email from iam.email_keys k join iam.users u on u.id = k.user_id where k.token_hash = $1 and k.kind = $2 and k.used_at is null and k.expires_at > now()", [sha256(t), kind]);
+export async function reset(t: string, pw: string, m: Meta) {
+  await limit(`reset-use:${m.ip}`, 20, 900);
+  const k = await readKey(t, "reset"), gone = () => new UserError("الرابط منتهي أو مستخدم. اطلب واحد جديد.", "This link has ended or was used. Ask for a new one.", 410); if (!k) throw gone();
+  assertPassword(pw, k.email); const h = await hashPassword(pw);
+  await iamTx(async (db) => {
+    if (!(await db.run("update iam.email_keys set used_at = now() where token_hash = $1 and used_at is null", [sha256(t)]))) throw gone();
+    // Opening the link also proves the address. Every other link and every open device stops working.
+    await db.run("update iam.users set password_hash = $2, failed_logins = 0, locked_until = null, email_verified_at = coalesce(email_verified_at, now()) where id = $1", [k.user_id, h]);
+    await db.run("update iam.email_keys set used_at = now() where user_id = $1 and kind = 'reset' and used_at is null", [k.user_id]);
+    await db.run("delete from iam.sessions where user_id = $1", [k.user_id]);
+  });
+  await event("password_changed", m, k.user_id, null, "by email");
+}
+export async function askVerify(user: string, email: string, ar: boolean) {
+  await limit(`verify:${user}`, 4, 3600);
+  const link = `${config.origin}/verify/${await emailKey(user, "verify", 72)}`;
+  await queue({ channel: "email", kind: "verify", to: email, subject: ar ? "أكّد بريدك في كلشي" : "Confirm your email for Kolshi", body: ar ? `كبسة وحدة عشان نتأكد إن البريد إلك. بنحتاجه إذا نسيت كلمة مرورك.\n${link}` : `One tap so we know this address is yours. We need it if you forget your password.\n${link}` });
+}
+export async function verify(t: string): Promise<boolean> {
+  const k = await readKey(t, "verify"); if (!k) return false;
+  await iam.run("update iam.email_keys set used_at = now() where token_hash = $1", [sha256(t)]); await iam.run("update iam.users set email_verified_at = coalesce(email_verified_at, now()) where id = $1", [k.user_id]); return true;
+}
+
+// ── leaving ──
+export const KEEP_DAYS = 14;
+/** Closes the shop at once. Everything is erased for good after 14 days, which leaves time for a change of mind. */
+export async function closeTenant(s: Session, pw: string, m: Meta) {
+  if (s.role !== "owner") throw new UserError("المالك فقط بيقدر يمسح المتجر.", "Only the owner can delete the shop.", 403);
+  await confirmPassword(s, pw);
+  await iam.run("update iam.tenants set status = 'closed', closed_at = now() where id = $1", [s.tenantId]); await iam.run("delete from iam.sessions where tenant_id = $1", [s.tenantId]);
+  await event("shop_closed_for_good", m, s.userId, s.tenantId);
+}

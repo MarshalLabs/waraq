@@ -46,4 +46,9 @@ export function OrderFields({ x, zones, v = {} }: { x: Ctx; zones: Row[]; v?: Re
     <div class="trap" aria-hidden="true"><label for={k}>Website</label><input id={k} name="website" tabindex={-1} autocomplete="off" /></div>
   </>;
 }
+/** Cash first, because that is how most people here pay. The others appear only when the shop set them up. */
+export function PayWays({ x, card }: { x: Ctx; card: boolean }) {
+  const { t, set } = x; if (!card && !set.transfer_note) return null;
+  return <fieldset class="zones"><legend>{t("طريقة الدفع", "Payment")}</legend><label class="pickone"><input type="radio" name="payment" value="cod" checked /><span>{t("نقدًا عند الاستلام", "Cash on delivery")}<small> {t("ادفع بعد ما تشوف طلبك", "Pay after you see your order")}</small></span></label>{card && <label class="pickone"><input type="radio" name="payment" value="card" /><span>{t("بطاقة فيزا أو ماستركارد", "Visa or Mastercard")}<small> {t("بصفحة الدفع الآمنة", "On the secure payment page")}</small></span></label>}{set.transfer_note && <label class="pickone"><input type="radio" name="payment" value="transfer" /><span>{t("تحويل بنكي أو كليك", "Bank or CliQ transfer")}<small> {t("التفاصيل بتظهر بعد الطلب", "Details appear after you order")}</small></span></label>}</fieldset>;
+}
 export { Img, imageUrl, vars };

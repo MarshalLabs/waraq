@@ -1,0 +1,37 @@
+/** Everything a shop owns, as spreadsheets that open in Excel, and the final erasing of a closed shop. */
+import { rm } from "node:fs/promises";
+import { join } from "node:path";
+import { config } from "../config.ts";
+import { KEEP_DAYS } from "../core/auth.ts";
+import { decimals } from "../core/util.ts";
+import { iam, type Db, type Row } from "../db.ts";
+
+/** Text that starts like a formula is disarmed, so a buyer's name can't run something on the owner's computer. */
+export const cell = (v: unknown) => { let s = v === null || v === undefined ? "" : v instanceof Date ? v.toISOString() : typeof v === "object" ? JSON.stringify(v) : String(v); if (typeof v === "string" && /^[=+\-@\t\r]/.test(s) && !/^\+\d{8,15}$/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };
+const sheet = (rows: Row[], cols: string[]) => "\uFEFF" + [cols.join(","), ...rows.map((r) => cols.map((c) => cell(r[c])).join(","))].join("\r\n") + "\r\n";
+export async function takeout(db: Db, currency: string): Promise<{ name: string; body: string }[]> {
+  const d = 10 ** decimals(currency), m = (sql: string) => sql.replace(/\$(\w+(?:\.\w+)?)/g, (_, c) => `round(${c}::numeric / ${d}, ${decimals(currency)})::text as ${c.split(".").at(-1)}`);
+  const get = async (name: string, sql: string) => { const l = await db.all(m(sql)); return { name: `${name}.csv`, body: sheet(l, l.length ? Object.keys(l[0]) : ["empty"]) }; };
+  return [
+    await get("products", "select p.name_ar, p.name_en, c.name_ar category, p.status, v.title as option, v.sku, v.barcode, $v.price, $v.compare_at, coalesce(sum(s.on_hand),0)::int in_stock, round(coalesce(sum(s.value),0)::numeric / " + d + ", 3)::text stock_cost, p.body_ar, p.body_en from products p join variants v on v.product_id = p.id left join categories c on c.id = p.category_id left join stock_levels s on s.variant_id = v.id group by p.tenant_id, p.id, v.tenant_id, v.id, c.tenant_id, c.id order by p.name_ar, v.sort"),
+    await get("orders", "select number, created_at, status, channel, payment, name, phone, city, address, note, $subtotal, $discount, $shipping, $tax, $total, discount_code, paid_at, invoice_no, invoiced_at from orders order by number"),
+    await get("order-lines", "select o.number as order_number, i.name, i.sku, i.qty, $i.price, $i.total, $i.cost from order_items i join orders o on o.id = i.order_id order by o.number"),
+    await get("customers", "select name, phone, city, address, source, marketing_ok, blocked, created_at from customers order by created_at"),
+    await get("stock-moves", "select m.at, p.name_ar, v.title as option, v.sku, l.name as location, m.qty, $m.value, m.reason, m.ref from stock_moves m join variants v on v.id = m.variant_id join products p on p.id = v.product_id join locations l on l.id = m.location_id order by m.at"),
+    await get("purchases", "select to_jsonb(p) - 'tenant_id' as purchase from purchases p"), await get("suppliers", "select to_jsonb(s) - 'tenant_id' as supplier from suppliers s"),
+    await get("accounts", "select j.id entry, j.day, j.memo, l.account, $l.debit, $l.credit from journal j join journal_lines l on l.entry_id = j.id order by j.id"),
+    await get("quotes", "select number, name, phone, state, $total, good_until, items from quotes order by number"),
+    await get("activity", "select at, action, target, detail from audit_log order by id"),
+  ];
+}
+/** Erases shops that were closed long enough ago: rows, pictures, and people who belong to no other shop. */
+export async function eraseClosed(): Promise<number> {
+  const l = await iam.all("select id from iam.tenants where status = 'closed' and closed_at < now() - make_interval(days => $1)", [KEEP_DAYS]);
+  for (const t of l) {
+    const people = await iam.all("select user_id from iam.memberships where tenant_id = $1", [t.id]);
+    await iam.run("delete from iam.tenants where id = $1", [t.id]);
+    await iam.run("delete from iam.users u where id = any($1::uuid[]) and not exists (select 1 from iam.memberships m where m.user_id = u.id)", [people.map((p) => p.user_id)]);
+    await rm(join(config.dataDir, "media", t.id), { recursive: true, force: true });
+  }
+  return l.length;
+}

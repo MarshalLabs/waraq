@@ -9,11 +9,12 @@ import { hit } from "../../modules/store.ts";
 import { I, Img, L, Paras, cash, nameOf, pairs, pics, tint, vars, type Ctx } from "../../themes/kit.tsx";
 import { cookieOpts, done, fmtDate, form, type C, type Env } from "../http.tsx";
 import { int } from "../../core/util.ts";
-import { Layout, OrderFields } from "./view.tsx";
+import { canPay } from "../../modules/pay.ts";
+import { Layout, OrderFields, PayWays } from "./view.tsx";
 
-interface Tools { tenant: <T>(c: C, fn: (db: Db) => Promise<T>) => Promise<T>; ctx: (c: C, db: Db) => Promise<Ctx>; buyer: (c: C, f: Record<string, string>) => Promise<any>; zonesOf: (db: Db) => Promise<Row[]> }
+interface Tools { tenant: <T>(c: C, fn: (db: Db) => Promise<T>) => Promise<T>; ctx: (c: C, db: Db) => Promise<Ctx>; buyer: (c: C, f: Record<string, string>) => Promise<any>; zonesOf: (db: Db) => Promise<Row[]>; payWay: (db: Db, f: Record<string, string>, x: Ctx) => Promise<"cod" | "transfer" | "card">; finish: (c: C, o: { id: string; token: string }, card: boolean) => Promise<Response> }
 interface Offer { qty: number; price: number }
-export interface Sale { x: Ctx; f: Row; offers: Offer[]; best: number; over: boolean; bump: Row | null; opts: Row[]; zones: Row[]; v: string; title: string; pitch: string }
+export interface Sale { x: Ctx; f: Row; offers: Offer[]; best: number; over: boolean; bump: Row | null; opts: Row[]; zones: Row[]; v: string; title: string; pitch: string; card: boolean }
 
 /** After the end date the offer is really over: the page and the order both go back to the normal price. */
 export const isOver = (f: Row, now = Date.now()) => !!f.ends_at && new Date(f.ends_at).getTime() <= now;
@@ -55,9 +56,10 @@ function Order({ s, cards }: { s: Sale; cards?: boolean }) {
     {s.opts.length > 1 && <fieldset class="opts"><legend>{f.option_name || t("اختر", "Choose")}</legend><div>{s.opts.map((o) => <label><input type="radio" name="variant" value={o.id} required checked={o.id === s.opts.find((k) => k.free > 0)?.id} disabled={o.free <= 0} /><span>{o.title}</span></label>)}</div></fieldset>}
     <OrderFields x={x} zones={zones} />
     {bump && <label class="s-bump"><input type="checkbox" name="bump" value="1" data-amount={f.bump_price} /><Img x={x} src={bump.image} sizes="96px" /><span><strong>{t("ضيف معه", "Add")} {nameOf(x, bump)}</strong><small>{cash(x, f.bump_price)}{bump.price > f.bump_price && <s>{cash(x, bump.price)}</s>}{t("، بنفس التوصيلة", ", in the same delivery")}</small></span></label>}
+    <PayWays x={x} card={s.card} />
     <p class="err" role="alert" hidden></p>
     {f.free > 0 ? <button class="btn wide" data-bp={x.set.tax_inclusive ? 0 : x.set.tax_bp} data-dec={decimals(x.store.currency)} data-cur={cash(x, 0).replace("0", "{}")}>{t("أكّد الطلب", "Place order")} <span data-sum></span></button> : <p class="soldout">{t("خلص من المخزن حاليًا.", "Out of stock right now.")}</p>}
-    <p class="fine">{t("المبلغ شامل التوصيل. ما في دفع هلأ، بتدفع نقدًا لما توصلك.", "The amount includes delivery. Nothing to pay now: you pay cash when it arrives.")}</p></form>;
+    <p class="fine">{s.card || x.set.transfer_note ? t("المبلغ شامل التوصيل.", "The amount includes delivery.") : t("المبلغ شامل التوصيل. ما في دفع هلأ، بتدفع نقدًا لما توصلك.", "The amount includes delivery. Nothing to pay now: you pay cash when it arrives.")}</p></form>;
 }
 const Bar = ({ s }: { s: Sale }) => <div class="s-bar" data-bar><span><small>{nameOf(s.x, s.f)}</small><b data-price-now>{cash(s.x, s.offers[0].price)}</b></span><a class="btn" href="#order">{s.x.t("اطلبه", "Order")}</a></div>;
 const Was = ({ s }: { s: Sale }) => { const o = s.offers[0], was = Math.max(s.f.price, s.f.compare_at ?? 0); return <p class="price big"><b>{cash(s.x, o.price)}</b>{was > o.price && <s>{cash(s.x, was)}</s>}</p>; };
@@ -86,7 +88,7 @@ const SHAPES: Record<string, (s: Sale) => Child> = {
     <Promise_ s={s} /><Stack s={s} /><section class="s-close"><div><h2>{t("جرّبه بنفسك", "Try it yourself")}</h2><How s={s} /></div><Order s={s} /></section><Doubts s={s} /></>; },
 };
 
-export function mountSales(store: Hono<Env>, { tenant, ctx, buyer, zonesOf }: Tools) {
+export function mountSales(store: Hono<Env>, { tenant, ctx, buyer, zonesOf, payWay, finish }: Tools) {
   store.get("/f/:f", (c) => tenant(c, async (db) => {
     const x = await ctx(c, db);
     const f = await db.one(`select f.*, v.price, v.compare_at, v.low_stock, p.name_ar, p.name_en, p.image pimage, p.gallery, p.cut, p.tint, p.option_name, p.id pid, coalesce(s.on_hand - s.reserved, 0)::int free from funnels f join variants v on v.id = f.variant_id join products p on p.id = v.product_id
@@ -97,18 +99,18 @@ export function mountSales(store: Hono<Env>, { tenant, ctx, buyer, zonesOf }: To
     // Two versions: each visitor keeps the one they saw first. The cookie holds one letter and nothing about the person.
     let v = ""; if (f.testing && f.b_title_ar) { const k = `pv_${f.id.slice(0, 8)}`, had = getCookie(c, k), ask = x.preview ? c.req.query("v") : undefined; v = ask === "a" || ask === "b" ? ask : had === "a" || had === "b" ? had : Math.random() < 0.5 ? "a" : "b"; if (!had && !x.preview) setCookie(c, k, v, { ...cookieOpts, path: x.base || "/", maxAge: 30 * 86400 }); }
     if (!x.preview) { hit(c.get("store").id, `f:${f.id}`); if (v) hit(c.get("store").id, `f:${f.id}:${v}`); }
-    const offers = offersOf(f, f.price), b = v === "b", s: Sale = { x, f, offers, best: bestOf(offers), over: isOver(f), bump, opts, zones: await zonesOf(db), v, title: L(x, f, b ? "b_title" : "title"), pitch: L(x, f, b && f.b_pitch_ar ? "b_pitch" : "pitch") };
+    const offers = offersOf(f, f.price), b = v === "b", s: Sale = { x, f, offers, best: bestOf(offers), over: isOver(f), bump, opts, zones: await zonesOf(db), v, title: L(x, f, b ? "b_title" : "title"), pitch: L(x, f, b && f.b_pitch_ar ? "b_pitch" : "pitch"), card: await canPay(db) };
     return c.html(<Layout x={x} title={s.title} desc={s.pitch} noindex={x.preview} bare page="sale"><div class={`sale s-${f.layout} ${tint(x, f)}`}>{(SHAPES[f.layout] ?? SHAPES.direct)(s)}<Bar s={s} /></div></Layout>);
   }));
   store.post("/f/:f", async (c) => {
     const f = await form(c), b = await buyer(c, f);
     const o = await tenant(c, async (db) => {
-      await ctx(c, db);
+      const x = await ctx(c, db);
       const fn = await db.one("select f.*, v.price, v.product_id from funnels f join variants v on v.id = f.variant_id where f.slug = $1 and f.live", [c.req.param("f")]); if (!fn) throw notFound();
       const offers = offersOf(fn, fn.price), offer = offers[int(f.offer || "0", 0, offers.length - 1)], z = b.zone ? await db.one("select name_ar from shipping_zones where id = $1", [b.zone]) : null;
       const want = fn.choose && /^[0-9a-f-]{36}$/.test(f.variant ?? "") ? (await db.one("select id from variants where id = $1 and product_id = $2 and active", [f.variant, fn.product_id]))?.id : null;
-      return placeOrder(db, { ...b, city: z?.name_ar, channel: "funnel", funnel: fn.id, version: fn.testing && (f.v === "a" || f.v === "b") ? f.v : "", payment: "cod", items: [{ variant_id: want ?? fn.variant_id, qty: offer.qty, total: offer.price }, ...(f.bump && fn.bump_variant ? [{ variant_id: fn.bump_variant, qty: 1, total: fn.bump_price, kind: "bump" as const }] : [])] });
+      return placeOrder(db, { ...b, city: z?.name_ar, channel: "funnel", funnel: fn.id, version: fn.testing && (f.v === "a" || f.v === "b") ? f.v : "", payment: await payWay(db, f, x), items: [{ variant_id: want ?? fn.variant_id, qty: offer.qty, total: offer.price }, ...(f.bump && fn.bump_variant ? [{ variant_id: fn.bump_variant, qty: 1, total: fn.bump_price, kind: "bump" as const }] : [])] });
     });
-    return done(c, `${c.get("base")}/order/${o.token}`);
+    return finish(c, o, f.payment === "card");
   });
 }

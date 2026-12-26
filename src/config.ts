@@ -22,5 +22,10 @@ export const config = {
   authUrl: need("DATABASE_AUTH_URL"),
   storeDomain: process.env.STORE_DOMAIN ?? "",
   trustProxy: process.env.TRUST_PROXY === "1",
+  /** smtps://user:password@mail.example.com — empty means emails are not sent. */
+  smtp: process.env.SMTP_URL ?? "",
+  mailFrom: process.env.MAIL_FROM ?? "Kolshi <no-reply@localhost>",
+  /** Where people pay for their plan, shown on the plan page. */
+  payTo: process.env.PLAN_PAY_TO ?? "",
   dataDir: process.env.DATA_DIR ?? "./data",
 };

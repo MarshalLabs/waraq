@@ -37,3 +37,5 @@ table{width:100%;border-collapse:collapse}th,td{text-align:start;padding:12px 8p
 .faq details{border-bottom:1px solid var(--line)}.faq summary{padding:18px 0;font-size:1.15em;font-weight:600;display:flex;justify-content:space-between;gap:20px}.faq summary::after{content:"+";font-weight:400;font-size:1.5em;line-height:1}.faq [open] summary::after{content:"−"}.faq details p{padding-bottom:22px;max-width:62ch}
 @media(max-width:780px){.checkout{grid-template-columns:1fr}.checkout .summary{order:-1;position:static}.line{grid-template-columns:72px 1fr 64px 40px;gap:12px}.line img{width:72px;height:72px}.line>b{grid-column:2;grid-row:2;text-align:start}.toast .btn{padding:6px 12px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+.twobtn{display:flex;flex-wrap:wrap;gap:12px;margin:18px 0}.twobtn .btn{flex:1 1 180px}.twobtn .err{flex:1 0 100%}.paid,.quoted{border-inline-start:4px solid currentColor;padding:8px 14px;margin:14px 0;font-weight:600}.quoted{font-weight:400}.pay form{margin-top:10px}.pay .btn{width:100%}

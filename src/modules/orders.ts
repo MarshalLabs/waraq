@@ -38,9 +38,10 @@ export async function upsertCustomer(db: Db, c: { name: string; phone: string; c
 
 export type NewItem = { variant_id: string; qty: number; price?: number; total?: number; kind?: "main" | "bump" | "upsell" };
 export interface NewOrder {
-  channel: "store" | "funnel" | "pos" | "manual"; payment: "cod" | "transfer" | "cash"; items: NewItem[];
+  channel: "store" | "funnel" | "pos" | "manual"; payment: "cod" | "transfer" | "cash" | "card"; items: NewItem[];
   name?: string; phone?: string; city?: string; address?: string; note?: string; marketing?: boolean;
   zone?: string | null; code?: string; funnel?: string | null; version?: string; customer?: string | null; discount?: number;
+  /** A delivery price agreed in a quote. */ shipping?: number; /** The counter's own key for a sale, so sending it twice saves it once. */ key?: string;
 }
 
 /** Prices always come from the database (or a funnel offer the server looked up), never from the browser. */
@@ -72,7 +73,7 @@ export async function placeOrder(db: Db, o: NewOrder): Promise<{ id: string; num
   if (o.channel !== "pos") {
     const z = o.zone ? await db.one("select * from shipping_zones where id = $1 and active", [o.zone]) : undefined;
     if (!z) throw new UserError("اختر منطقة التوصيل.", "Choose the delivery area.");
-    shipping = z.free_over !== null && subtotal - discount >= z.free_over ? 0 : z.fee;
+    shipping = o.shipping ?? (z.free_over !== null && subtotal - discount >= z.free_over ? 0 : z.fee);
   }
   const t = totals({ subtotal, discount, shipping, ...set } as any);
   const location = await defaultLocation(db);
@@ -82,10 +83,10 @@ export async function placeOrder(db: Db, o: NewOrder): Promise<{ id: string; num
   const number = await next(db, "order"), tok = token(18);
   const r = (await db.one(
     `insert into orders(number, token, channel, funnel_id, customer_id, payment, name, phone, city, address, note, zone_id, location_id,
-                        subtotal, discount, shipping, tax, total, tax_bp, tax_inclusive, discount_code, page_version)
-     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22) returning id`,
+                        subtotal, discount, shipping, tax, total, tax_bp, tax_inclusive, discount_code, page_version, client_key)
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23) returning id`,
     [number, tok, o.channel, o.funnel ?? null, customer, o.payment, o.name ?? "", o.phone ?? "", o.city ?? "", o.address ?? "", o.note ?? "", o.zone ?? null, location,
-      subtotal, discount, shipping, t.tax, t.total, set.tax_bp, set.tax_inclusive, code, o.version ?? ""]))!;
+      subtotal, discount, shipping, t.tax, t.total, set.tax_bp, set.tax_inclusive, code, o.version ?? "", o.key ?? null]))!;
   for (const l of lines) await addLine(db, r.id, l);
   return { id: r.id, number, token: tok, total: t.total };
 }
@@ -95,7 +96,7 @@ const addLine = (db: Db, order: string, l: Row) =>
 /** One-tap add after ordering. Works once, for 30 minutes, and only before the shop confirms. */
 export async function addUpsell(db: Db, orderToken: string) {
   const o = await db.one("select * from orders where token = $1 for update", [orderToken]);
-  if (!o || o.status !== "new" || !o.funnel_id || Date.now() - o.created_at.getTime() > 30 * 60_000) throw new UserError("انتهى وقت هذا العرض.", "This offer has ended.", 409);
+  if (!o || o.status !== "new" || !o.funnel_id || o.payment === "card" || Date.now() - o.created_at.getTime() > 30 * 60_000) throw new UserError("انتهى وقت هذا العرض.", "This offer has ended.", 409);
   if (await db.one("select 1 from order_items where order_id = $1 and kind = 'upsell'", [o.id])) return;
   const f = await db.one(
     `select f.upsell_price, v.id, v.sku, v.title, p.name_ar from funnels f join variants v on v.tenant_id = f.tenant_id and v.id = f.upsell_variant
@@ -108,7 +109,7 @@ export async function addUpsell(db: Db, orderToken: string) {
   await db.run("update orders set subtotal = $2, tax = $3, total = $4, updated_at = now() where id = $1", [o.id, o.subtotal, t.tax, t.total]);
 }
 
-const receivable = (o: Row) => (o.payment === "cod" ? "1110" : o.payment === "transfer" ? "1100" : "1000");
+const receivable = (o: Row) => (o.payment === "cod" ? "1110" : o.payment === "transfer" || o.payment === "card" ? "1100" : "1000");
 /** Splits an order into the amounts the books need. goods + ship + tax is always exactly total. */
 function split(o: Row) {
   const shipTax = taxOn(o.shipping, o.tax_bp, o.tax_inclusive);
@@ -120,6 +121,7 @@ export async function advance(db: Db, id: string, to: Status): Promise<Row> {
   const o = await db.one("select * from orders where id = $1 for update", [id]);
   if (!o) throw new UserError("الطلب غير موجود.", "The order does not exist.", 404);
   if (!NEXT[o.status as Status].includes(to)) throw new UserError("لا يمكن نقل الطلب إلى هذه الحالة.", "The order can't move to this status.", 409);
+  if (o.payment === "card" && !o.paid_at && to === "confirmed") throw new UserError("الزبون لسا ما دفع بالبطاقة. إذا ما دفع خلال ساعة، الطلب بينلغي لحاله.", "The buyer has not paid by card yet. If they don't within an hour, the order is cancelled by itself.", 409);
   const items = await db.all("select id, variant_id, qty, cost from order_items where order_id = $1", [id]);
   const ref = `#${o.number}`, cost = items.reduce((s, i) => s + i.cost, 0);
 
@@ -142,7 +144,7 @@ export async function advance(db: Db, id: string, to: Status): Promise<Row> {
     await putBack(db, o, items);
     const s = split(o);
     // Money that already reached the shop goes out again; money still with the courier is simply no longer owed.
-    const from = o.payment === "cash" || o.settled_at ? "1000" : o.payment === "transfer" && o.paid_at ? "1010" : receivable(o);
+    const from = o.payment === "cash" || o.settled_at ? "1000" : ["transfer", "card"].includes(o.payment) && o.paid_at ? "1010" : receivable(o);
     await post(db, `مرتجع ${ref}، إشعار دائن لفاتورة ${o.invoice_no}`, "return", id,
       [["4900", s.goods, 0], ["4010", s.ship, 0], ["2100", s.tax, 0], [from, 0, o.total], ["1200", cost, 0], ["5000", 0, cost]]);
   }
@@ -175,8 +177,8 @@ async function deliver(db: Db, o: Row, cost: number, goodsFrom: "1210" | "1200")
 }
 
 /** Counter sale: goods leave, the invoice is issued and cash is recorded in one step. */
-export async function sellNow(db: Db, items: NewItem[], phone: string | null, name: string, discount: number, code?: string) {
-  const r = await placeOrder(db, { channel: "pos", payment: "cash", items, phone: phone ?? undefined, name, discount, code });
+export async function sellNow(db: Db, items: NewItem[], phone: string | null, name: string, discount: number, code?: string, key?: string, note?: string) {
+  const r = await placeOrder(db, { channel: "pos", payment: "cash", items, phone: phone ?? undefined, name, discount, code, key, note });
   const o = (await db.one("select * from orders where id = $1", [r.id]))!;
   const li = await db.all("select id, variant_id, qty, cost from order_items where order_id = $1", [r.id]);
   await deliver(db, o, await fixCost(db, o, li), "1200");

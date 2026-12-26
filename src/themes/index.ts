@@ -64,5 +64,5 @@ export const FUNNEL_LAYOUTS: Record<string, { name: [string, string]; fits: [str
 /** Black or white text, whichever is easier to read on a colour. */
 export function readable(hex: string): string {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.179 ? "#111111" : "#ffffff";
+  const light = 0.2126 * r + 0.7152 * g + 0.0722 * b; return light > 0.21 ? "#111111" : light > 0.179 ? "#000000" : "#ffffff"; // always at least 4.5 to 1
 }

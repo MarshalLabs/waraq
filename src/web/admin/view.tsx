@@ -3,6 +3,7 @@ import { csrfFor } from "../../core/crypto.ts";
 import { can, roleName, type Permission } from "../../core/permissions.ts";
 import { asset, fontHref } from "../assets.ts";
 import { Html, cash, flash, type C } from "../http.tsx";
+import qrcode from "qrcode-generator";
 import { statusName, type Status } from "../../modules/orders.ts";
 
 const P = (d: string) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
@@ -26,8 +27,13 @@ export function Panel({ c, title, on, actions, wide, fonts = [], children }: { c
     <a class="skip" href="#main">{t("انتقل للمحتوى", "Skip to content")}</a>
     <aside class="side" id="menu"><a class="logo" href="/app"><img src="/assets/icon.svg" alt="" width="34" height="34" /><span>{s.tenantName}</span></a><nav aria-label={t("القائمة", "Menu")}>{items.map((n, i) => <>{n[5] && i > 0 && <p>{t(...n[5])}</p>}{Item(n)}</>)}</nav>
       <div class="me"><a href="/app/account"><b>{s.userName}</b><small>{t(...roleName[s.role!])}</small></a><a href={`?lang=${lang === "ar" ? "en" : "ar"}`}>{lang === "ar" ? "English" : "عربي"}</a><F c={c} action="/logout"><button class="link">{t("خروج", "Log out")}</button></F></div></aside>
-    <main id="main"><header class="top"><h1>{title}</h1><div class="actions">{actions}</div></header>{msg && <p class="flash" role="status">{msg}</p>}{children}</main>
+    <main id="main"><header class="top"><h1>{title}</h1><div class="actions">{actions}</div></header>{msg && <p class="flash" role="status">{msg}</p>}{on !== "plan" && <PlanNote c={c} />}{children}</main>
     <nav class="bar" aria-label={t("تنقّل سريع", "Quick menu")}>{bar.map(Item)}<a href="#menu" data-menu>{P("M4 7h16M4 12h16M4 17h16")}<span>{t("المزيد", "More")}</span></a></nav></Html>;
+}
+/** Said early and plainly: the owner should never be surprised by a closed shop. */
+function PlanNote({ c }: { c: C }) {
+  const { standing: p, role } = c.get("session"), { t } = c.var; if (role !== "owner" || (p.state !== "grace" && p.state !== "ended" && p.days > 3)) return null;
+  return <a class="strip" href="/app/plan">{p.state === "ended" ? t("انتهت المدة ومتجرك مسكّر للزبائن. جدّد عشان يفتح.", "Your time has ended and your shop is closed to buyers. Renew to open it.") : p.state === "grace" ? t("انتهت المدة. متجرك مفتوح كم يوم زيادة عشان ما تخسر طلبات. جدّد هلأ.", "Your time has ended. Your shop stays open a few more days so you lose no orders. Renew now.") : p.state === "trial" ? t(`باقي ${p.days === 1 ? "يوم" : p.days === 2 ? "يومين" : p.days + " أيام"} من التجربة. اختار خطتك.`, `${p.days} ${p.days === 1 ? "day" : "days"} left in your trial. Choose a plan.`) : t(`اشتراكك بينتهي بعد ${p.days === 1 ? "يوم" : p.days === 2 ? "يومين" : p.days + " أيام"}. ما بيتجدّد لحاله.`, `Your plan ends in ${p.days} ${p.days === 1 ? "day" : "days"}. It doesn't renew by itself.`)}</a>;
 }
 /** Every form in the panel: carries the CSRF key and shows its own errors without losing what was typed. */
 export function F({ c, action, children, ...rest }: { c: C; action: string; children?: Child; [k: string]: any }) {
@@ -38,3 +44,9 @@ export const Status_ = ({ c, s }: { c: C; s: string }) => <span class={`pill s-$
 export const Empty = ({ title, text, href, cta }: { title: string; text: string; href?: string; cta?: string }) => <div class="empty"><strong>{title}</strong><p>{text}</p>{href && <a class="btn" href={href}>{cta}</a>}</div>;
 export const Tabs = ({ items, on }: { items: [string, string, number?][]; on: string }) => <nav class="tabs">{items.map(([h, l, n]) => <a href={h} aria-current={h === on ? "page" : undefined}>{l}{n ? <b>{n}</b> : null}</a>)}</nav>;
 export const Num = ({ c, v }: { c: C; v: number }) => <bdi class={v < 0 ? "num neg" : "num"}>{cash(c, v)}</bdi>;
+export const settingsTabs = (c: C, on: string) => { const { t } = c.var, own = c.get("session").role === "owner"; return <Tabs on={on} items={[["/app/settings", t("المتجر", "Shop")], ["/app/settings/delivery", t("التوصيل", "Delivery")], ["/app/settings/codes", t("أكواد الخصم", "Discount codes")], ["/app/settings/tax", t("الضريبة", "Tax")], ["/app/settings/links", t("الربط", "Connections")],
+  ...(own ? [["/app/settings/team", t("الفريق", "Team")], ["/app/plan", t("الاشتراك", "Plan")], ["/app/settings/data", t("بياناتك", "Your data")]] as [string, string][] : []), ["/app/settings/log", t("سجل النشاط", "Activity log")]]} />; };
+export function Qr({ text, label }: { text: string; label: string }) {
+  const q = qrcode(0, "M"); q.addData(text); q.make(); const n = q.getModuleCount(); let d = ""; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x} ${y}h1v1h-1z`;
+  return <svg class="qr" viewBox={`-3 -3 ${n + 6} ${n + 6}`} role="img" aria-label={label}><rect x="-3" y="-3" width={n + 6} height={n + 6} fill="#fff" /><path d={d} fill="#000" /></svg>;
+}

@@ -14,15 +14,20 @@ import { sampleRows } from "../../themes/preview.ts";
 import { Img, Paras, cash, go, pairs, type Ctx } from "../../themes/kit.tsx";
 import { cookieOpts, done, fmtDate, form, imageUrl, ip, language, pick, sameOrigin, type C, type Env } from "../http.tsx";
 import { mountSales } from "./sale.tsx";
-import { Layout, OrderFields, skin } from "./view.tsx";
+import { fromOutside, mountPay } from "./pay.tsx";
+import { after } from "../../modules/after.ts";
+import { canPay, openPayment } from "../../modules/pay.ts";
+import { standing } from "../../modules/plans.ts";
+import { shopAt } from "../../modules/domains.ts";
+import { Layout, OrderFields, PayWays, skin } from "./view.tsx";
 
 export const store = new Hono<Env>();
-store.use(language, sameOrigin);
+store.use(language, (c, next) => (fromOutside(c.req.path) ? next() : sameOrigin(c, next)));
 
 store.use(async (c, next) => {
   const slug = c.req.param("slug")!, s = await tenantBySlug(slug);
   if (!s) throw notFound();
-  const onOwnHost = !!config.storeDomain && c.req.header("host")?.split(":")[0] === `${slug}.${config.storeDomain}`;
+  const host = (c.req.header("host") ?? "").split(":")[0].toLowerCase(), onOwnHost = (!!config.storeDomain && host === `${slug}.${config.storeDomain}`) || shopAt(host) === slug;
   c.set("store", s); c.set("base", onOwnHost ? "" : `/s/${slug}`);
   c.set("preview", validPreview(s.id, c.req.query("preview")));
   await next();
@@ -41,7 +46,9 @@ const writeCart = (c: C, l: Line[]) => setCookie(c, cartName(c), JSON.stringify(
 
 async function ctx(c: C, db: Db): Promise<Ctx> {
   const set = (await db.one("select * from settings"))!, preview = c.get("preview");
-  if (!set.published && !preview) throw new UserError("المتجر قيد التجهيز. ارجع قريبًا.", "This shop is being prepared. Come back soon.", 503);
+  // A shop whose plan ended long ago closes to buyers. Orders already placed stay open to the people who placed them.
+  const b = c.get("store"), late = standing({ plan: b.plan, paidUntil: b.paid_until, trialUntil: b.trial_ends_at }).state === "ended" && !/\/(order|pay)\//.test(c.req.path);
+  if ((!set.published || late) && !preview) throw new UserError("المتجر قيد التجهيز. ارجع قريبًا.", "This shop is being prepared. Come back soon.", 503);
   const want = preview ? c.req.query("theme") : undefined, lang = c.req.query("lang") || getCookie(c, "lang") ? c.get("lang") : set.default_lang;
   c.set("lang", lang); c.set("t", (a, e) => (lang === "ar" ? a : e));
   const cats = await db.all(`select c.*, (select p.image from products p where p.category_id = c.id and p.status = 'active' and p.image is not null order by p.featured desc, p.created_at limit 1) image
@@ -162,7 +169,7 @@ store.get("/cart", (c) => tenant(c, async (db) => {
 const zonesOf = (db: Db) => db.all("select * from shipping_zones where active order by sort, name_ar");
 store.get("/checkout", (c) => tenant(c, async (db) => {
   const x = await ctx(c, db), { t } = x, ls = await cartLines(c, db); if (!ls.length) return c.redirect(`${x.base}/cart`);
-  const zones = await zonesOf(db), sum = ls.reduce((s, l) => s + l.total, 0);
+  const zones = await zonesOf(db), sum = ls.reduce((s, l) => s + l.total, 0), card = await canPay(db);
   hit(c.get("store").id, "checkout");
   const code = (c.req.query("code") ?? "").toUpperCase().slice(0, 20); let off = 0, codeMsg = "";
   if (code) {
@@ -173,15 +180,23 @@ store.get("/checkout", (c) => tenant(c, async (db) => {
   const fee = zones[0] ? (zones[0].free_over !== null && sum - off >= zones[0].free_over ? 0 : zones[0].fee) : 0, tot = totals({ subtotal: sum, discount: off, shipping: fee, tax_bp: x.set.tax_bp, tax_inclusive: x.set.tax_inclusive });
   return c.html(<Layout x={x} title={t("إتمام الطلب", "Checkout")} noindex bare page="flow"><section class="wrap checkout"><div class="left"><h1>{t("بيانات التوصيل", "Delivery details")}</h1>
     <form method="post" action={`${x.base}/checkout`} data-ajax id="order"><OrderFields x={x} zones={zones} />
-      <fieldset class="zones"><legend>{t("طريقة الدفع", "Payment")}</legend><label class="pickone"><input type="radio" name="payment" value="cod" checked /><span>{t("نقدًا عند الاستلام", "Cash on delivery")}<small> {t("ادفع بعد ما تشوف طلبك", "Pay after you see your order")}</small></span></label>{x.set.transfer_note && <label class="pickone"><input type="radio" name="payment" value="transfer" /><span>{t("تحويل بنكي أو كليك", "Bank or CliQ transfer")}<small> {t("التفاصيل بتظهر بعد الطلب", "Details appear after you order")}</small></span></label>}</fieldset>
+      <PayWays x={x} card={card} />
       <label>{t("ملاحظة (اختياري)", "Note (optional)")}<input name="note" maxlength={300} /></label>
       <label class="tick"><input type="checkbox" name="marketing" value="1" /><span>{t("ابعتولي العروض الجديدة (اختياري)", "Send me new offers (optional)")}</span></label>
       {off > 0 && <input type="hidden" name="code" value={code} />}<p class="err" role="alert" hidden></p>
-      <button class="btn wide">{t("أكّد الطلب", "Place order")} <span data-total>{cash(x, tot.total)}</span></button><p class="fine">{t("ما بنطلب أي معلومات بطاقة. بنستخدم بياناتك للتوصيل فقط.", "We never ask for card details. Your details are used only for delivery.")}</p></form></div>
+      <button class="btn wide">{t("أكّد الطلب", "Place order")} <span data-total>{cash(x, tot.total)}</span></button><p class="fine">{card ? t("إذا اخترت البطاقة، بتكتبها بصفحة شركة الدفع نفسها. المتجر ما بيشوف رقمها.", "If you pay by card, you type it on the payment company's own page. The shop never sees the number.") : t("ما بنطلب أي معلومات بطاقة. بنستخدم بياناتك للتوصيل فقط.", "We never ask for card details. Your details are used only for delivery.")}</p></form></div>
     <aside class="summary" data-sub={sum - off} data-bp={x.set.tax_inclusive ? 0 : x.set.tax_bp} data-dec={decimals(x.store.currency)} data-cur={cash(x, 0).replace("0", "{}")}><h2>{t("طلبك", "Your order")}</h2>{ls.map((l) => <p class="mini"><Img x={x} src={l.image} sizes="96px" /><span>{pick(x.lang, l, "name")}{l.title && ` (${l.title})`}<small> × {l.qty}</small></span><b>{cash(x, l.total)}</b></p>)}
       <form class="code"><input name="code" value={code} placeholder={t("كود الخصم", "Discount code")} aria-label={t("كود الخصم", "Discount code")} dir="ltr" /><button class="btn ghost">{t("طبّق", "Apply")}</button></form>{codeMsg && <p class="bad" role="alert">{codeMsg}</p>}
       <dl><dt>{t("المنتجات", "Products")}</dt><dd>{cash(x, sum)}</dd>{off > 0 && <><dt>{t("الخصم", "Discount")}</dt><dd>-{cash(x, off)}</dd></>}<dt>{t("التوصيل", "Delivery")}</dt><dd data-ship>{fee ? cash(x, fee) : t("مجاني", "Free")}</dd>{!x.set.tax_inclusive && x.set.tax_bp > 0 && <><dt>{x.set.tax_name}</dt><dd data-tax>{cash(x, tot.tax)}</dd></>}<dt class="t">{t("المطلوب", "Total")}</dt><dd class="t" data-total>{cash(x, tot.total)}</dd></dl></aside></section></Layout>);
 }));
+const payWay = async (db: Db, f: Record<string, string>, x: Ctx) => (f.payment === "transfer" && x.set.transfer_note ? "transfer" : f.payment === "card" && (await canPay(db)) ? "card" : "cod") as "transfer" | "card" | "cod";
+/** The order is saved. A card buyer goes on to the payment page; if that page can't open, the order still waits on its own page with a button to try again. */
+async function finish(c: C, o: { id: string; token: string }, card: boolean) {
+  const s = c.get("store"), here = `${c.get("base")}/order/${o.token}`;
+  if (card) { const url = await openPayment(s, o.token).catch((e) => { if (!(e instanceof UserError)) console.error(JSON.stringify({ at: new Date().toISOString(), error: `payment page: ${e.message}` })); return ""; }); if (url) return done(c, url); }
+  else await after(s.id, o.id, "new");
+  return done(c, here);
+}
 async function buyer(c: C, f: Record<string, string>) {
   if (f.website) throw new UserError("تعذّر إرسال الطلب.", "We couldn't send the order.");
   const id = c.get("store").id;
@@ -194,20 +209,22 @@ store.post("/checkout", async (c) => {
   const f = await form(c), b = await buyer(c, f);
   const o = await tenant(c, async (db) => {
     const x = await ctx(c, db), ls = await cartLines(c, db), z = b.zone ? await db.one("select name_ar from shipping_zones where id = $1", [b.zone]) : null;
-    return placeOrder(db, { ...b, city: z?.name_ar, channel: "store", payment: f.payment === "transfer" && x.set.transfer_note ? "transfer" : "cod", code: str(f, "code", 20) || undefined, items: ls.map((l) => ({ variant_id: l.id, qty: l.qty })) });
+    return placeOrder(db, { ...b, city: z?.name_ar, channel: "store", payment: await payWay(db, f, x), code: str(f, "code", 20) || undefined, items: ls.map((l) => ({ variant_id: l.id, qty: l.qty })) });
   });
   writeCart(c, []);
-  return done(c, `${c.get("base")}/order/${o.token}`);
+  return finish(c, o, f.payment === "card");
 });
 
 store.get("/order/:token", (c) => tenant(c, async (db) => {
   const x = await ctx(c, db), { t } = x, o = await db.one("select * from orders where token = $1", [c.req.param("token")]); if (!o) throw notFound();
   c.header("Cache-Control", "no-store"); c.header("Referrer-Policy", "no-referrer");
   const items = await db.all("select * from order_items where order_id = $1", [o.id]), steps = ["new", "confirmed", "shipped", "delivered"], at = steps.indexOf(o.status);
-  const f = o.funnel_id && o.status === "new" && Date.now() - o.created_at.getTime() < 30 * 60_000 && !items.some((i) => i.kind === "upsell") ? await db.one(`select f.upsell_price, v.price, p.name_ar, p.name_en, p.image from funnels f join variants v on v.id = f.upsell_variant join products p on p.id = v.product_id join stock_levels s on s.variant_id = v.id where f.id = $1 and p.status = 'active' and s.on_hand > s.reserved limit 1`, [o.funnel_id]) : null;
+  const lastPay = o.payment === "card" ? await db.one("select state from payments where order_id = $1 order by created_at desc limit 1", [o.id]) : null;
+  const f = o.funnel_id && o.payment !== "card" && o.status === "new" && Date.now() - o.created_at.getTime() < 30 * 60_000 && !items.some((i) => i.kind === "upsell") ? await db.one(`select f.upsell_price, v.price, p.name_ar, p.name_en, p.image from funnels f join variants v on v.id = f.upsell_variant join products p on p.id = v.product_id join stock_levels s on s.variant_id = v.id where f.id = $1 and p.status = 'active' and s.on_hand > s.reserved limit 1`, [o.funnel_id]) : null;
   const S = (statusName as any)[o.status], won = o.status === "delivered" ? await db.one("select e.amount, k.code from credits e left join credits k on k.order_id = e.order_id and k.kind = 'taken' where e.order_id = $1 and e.kind = 'earned'", [o.id]) : null;
-  return c.html(<Layout x={x} title={t(`طلب ${o.number}`, `Order ${o.number}`)} noindex bare page="flow"><section class="wrap narrow order"><h1>{o.status === "new" ? t("وصلنا طلبك، شكرًا إلك", "We got your order, thank you") : S[x.lang === "ar" ? 0 : 1]}</h1>
+  return c.html(<Layout x={x} title={t(`طلب ${o.number}`, `Order ${o.number}`)} noindex bare page="flow"><section class="wrap narrow order"><h1>{o.status === "new" && o.payment === "card" && !o.paid_at ? t("باقي الدفع", "One step left: payment") : o.status === "new" ? t("وصلنا طلبك، شكرًا إلك", "We got your order, thank you") : S[x.lang === "ar" ? 0 : 1]}</h1>
     <p>{t(`رقم الطلب ${o.number}. احفظ هذه الصفحة عشان تتابع طلبك.`, `Order number ${o.number}. Keep this page to follow your order.`)}</p>
+    {o.payment === "card" && o.status === "new" && (o.paid_at ? <p class="paid">{t("وصل الدفع بالبطاقة. ما في شي تدفعه عند الاستلام.", "Your card payment arrived. Nothing to pay on delivery.")}</p> : <div class="pay"><p>{lastPay?.state === "failed" ? t("البطاقة ما مشت، وما انسحب منك شي. جرّب مرة ثانية أو ادفع عند الاستلام.", "The card did not go through and nothing was taken. Try again, or pay on delivery.") : t("طلبك محجوز ساعة. ادفع بالبطاقة، أو غيّرها لدفع عند الاستلام.", "Your order is held for an hour. Pay by card, or change to cash on delivery.")}</p><form method="post" action={`${x.base}/order/${o.token}/pay`} data-ajax><button class="btn">{t("ادفع", "Pay")} {cash(x, o.total)}</button><p class="err" role="alert" hidden></p></form><form method="post" action={`${x.base}/order/${o.token}/door`} data-ajax><button class="btn ghost">{t("بدفع عند الاستلام", "Pay on delivery instead")}</button><p class="err" role="alert" hidden></p></form></div>)}
     {f && <form method="post" action={`${x.base}/order/${o.token}/add`} class="upsell" data-ajax><Img x={x} src={f.image} sizes="96px" /><div><strong>{t("ضيفها على نفس التوصيلة؟", "Add this to the same delivery?")}</strong><span>{pick(x.lang, f, "name")}</span><p class="price"><b>{cash(x, f.upsell_price)}</b>{f.price > f.upsell_price && <s>{cash(x, f.price)}</s>}</p><button class="btn">{t("ضيفها لطلبي", "Add to my order")}</button><p class="err" role="alert" hidden></p></div></form>}
     {at >= 0 && <ol class="steps">{steps.map((s, i) => <li class={i <= at ? "on" : ""} aria-current={i === at ? "step" : undefined}>{(statusName as any)[s][x.lang === "ar" ? 0 : 1]}</li>)}</ol>}
     {o.payment === "transfer" && !o.paid_at && <div class="pay"><strong>{t("بيانات التحويل", "Transfer details")}</strong><Paras text={x.set.transfer_note} /></div>}
@@ -221,7 +238,8 @@ store.post("/order/:token/credit", async (c) => {
 });
 store.post("/order/:token/add", async (c) => { await tenant(c, (db) => addUpsell(db, c.req.param("token")!)); return done(c, `${c.get("base")}/order/${c.req.param("token")}`); });
 
-mountSales(store, { tenant, ctx, buyer, zonesOf });
+mountSales(store, { tenant, ctx, buyer, zonesOf, payWay, finish });
+mountPay(store, { tenant, ctx });
 
 const INFO: Record<string, { title: [string, string] }> = { delivery: { title: ["التوصيل والإرجاع", "Delivery and returns"] }, privacy: { title: ["الخصوصية", "Privacy"] } };
 store.get("/page/:page", (c) => tenant(c, async (db) => {

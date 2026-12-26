@@ -9,6 +9,8 @@ import { count, createPurchase, payPurchase, receivePurchase, transfer } from ".
 import { cutOut, mainColour, saveImage } from "../../modules/store.ts";
 import { theme } from "../../themes/index.ts";
 import { today } from "../../modules/orders.ts";
+import { cell } from "../../modules/takeout.ts";
+import { roomForProducts, mustHave } from "../../modules/plans.ts";
 import { cash, db, done, fmtDate, form, imageUrl, need, pick, type C, type Env } from "../http.tsx";
 import { Empty, F, Field, Num, Panel, Tabs } from "./view.tsx";
 
@@ -20,7 +22,7 @@ goods.get("/products", need("products"), async (c) => {
   const list = await db(c, (d) => d.all(`select p.id, p.name_ar, p.name_en, p.image, p.status, p.featured, k.name_ar cat_ar, k.name_en cat_en, min(v.price) price, count(distinct v.id)::int n, coalesce(sum(l.on_hand - l.reserved),0)::int free
      from products p left join categories k on k.id = p.category_id left join variants v on v.product_id = p.id and v.active left join stock_levels l on l.variant_id = v.id
      where p.status <> 'archived' and ($1 = '' or p.name_ar ilike $2 or p.name_en ilike $2 or v.sku = $1 or v.barcode = $1) group by p.tenant_id, p.id, k.tenant_id, k.id order by p.created_at desc limit 300`, [q, `%${q.replace(/[%_\\]/g, "\\$&")}%`]));
-  return c.html(<Panel c={c} title={t("المنتجات", "Products")} on="products" actions={<><a class="btn ghost" href="/app/products/import">{t("استورد من ملف", "Import a file")}</a><a class="btn" href="/app/products/new">{t("أضف منتج", "Add product")}</a></>}>
+  return c.html(<Panel c={c} title={t("المنتجات", "Products")} on="products" actions={<><a class="btn ghost" href="/app/labels">{t("ملصقات باركود", "Barcode labels")}</a><a class="btn ghost" href="/app/products/import">{t("استورد من ملف", "Import a file")}</a><a class="btn" href="/app/products/new">{t("أضف منتج", "Add product")}</a></>}>
     <form class="find"><input type="search" name="q" value={q} placeholder={t("اسم أو رمز أو باركود", "Name, code or barcode")} aria-label={t("ابحث", "Search")} /></form>
     {list.length ? <div class="rows">{list.map((p) => <a class="row" href={`/app/products/${p.id}`}><img src={imageUrl(p.image, "/app", 480)} alt="" width="52" height="52" loading="lazy" /><div class="grow"><strong>{pick(lang, p, "name")}</strong><small>{pick(lang, p, "cat")}{p.n > 1 && ` · ${t(`${p.n} خيارات`, `${p.n} options`)}`}</small></div>{p.status === "draft" && <span class="pill">{t("مخفي", "Hidden")}</span>}<span class={p.free <= 0 ? "bad" : ""}>{p.free > 0 ? t(`متوفر ${p.free}`, `${p.free} in stock`) : t("نفد", "Sold out")}</span><Num c={c} v={p.price ?? 0} /></a>)}</div>
       : <Empty title={t("ما في منتجات بعد", "No products yet")} text={t("أضف منتج واحد، أو انقل كل منتجاتك من شوبيفاي أو ووكومرس بملف واحد.", "Add one product, or move all your products from Shopify or WooCommerce with one file.")} href="/app/products/new" cta={t("أضف منتج", "Add product")} />}</Panel>);
@@ -31,7 +33,7 @@ goods.get("/products/import", need("products"), (c) => { const { t } = c.var; re
 goods.post("/products/import", need("products"), async (c) => {
   await limit(`import:${c.get("session").tenantId}`, 20, 3600); const file = (await c.req.parseBody()).file; if (!(file instanceof File) || !file.size) throw new UserError("اختر الملف.", "Choose the file.");
   if (file.size > 5 * 1024 * 1024) throw new UserError("الملف أكبر من 5 ميجا.", "The file is larger than 5 MB.");
-  const text = await file.text(), r = await db(c, async (d) => { const x = await importProducts(d, text, c.get("session").currency); await audit(d, "products_imported", "", { added: x.added }); return x; });
+  const text = await file.text(), r = await db(c, async (d) => { const st = c.get("session").standing; await roomForProducts(d, st); const x = await importProducts(d, text, c.get("session").currency); if (x.added) await roomForProducts(d, st, 0); await audit(d, "products_imported", "", { added: x.added }); return x; });
   return done(c, "/app/products", c.var.t(`أضفنا ${r.added} منتج.${r.skipped.length ? ` تخطّينا ${r.skipped.length} بدون سعر.` : ""}`, `Added ${r.added} products.${r.skipped.length ? ` Skipped ${r.skipped.length} without a price.` : ""}`));
 });
 goods.get("/products/:id", need("products"), async (c) => {
@@ -84,7 +86,7 @@ async function saveFromForm(c: C, id?: string) {
     await audit(d, id ? "product_changed" : "product_added", pid, { name: f.name_ar, prices: vs.map((v) => v.price) }); return pid;
   });
 }
-goods.post("/products/new", need("products"), async (c) => { await saveFromForm(c); return done(c, "/app/products", c.var.t("المنتج صار بمتجرك.", "The product is in your shop.")); });
+goods.post("/products/new", need("products"), async (c) => { await db(c, (d) => roomForProducts(d, c.get("session").standing)); await saveFromForm(c); return done(c, "/app/products", c.var.t("المنتج صار بمتجرك.", "The product is in your shop.")); });
 goods.post("/products/:id", need("products"), async (c) => { const id = asUuid(c.req.param("id")); await saveFromForm(c, id); return done(c, `/app/products/${id}`, c.var.t("انحفظ.", "Saved.")); });
 goods.post("/products/:id/archive", need("products"), async (c) => { const id = asUuid(c.req.param("id")); await db(c, async (d) => { if (!(await d.run("update products set status = 'archived' where id = $1", [id]))) throw notFound(); await audit(d, "product_archived", id); }); return done(c, "/app/products", c.var.t("تمت الأرشفة.", "Archived.")); });
 
@@ -104,7 +106,7 @@ goods.get("/stock", need("stock"), async (c) => {
 });
 goods.post("/stock/count", need("stock"), async (c) => { const f = await form(c), cur = c.get("session").currency; await db(c, async (d) => { const n = int(f.counted, 0, 999999); await count(d, asUuid(f.variant), asUuid(f.location), n, str(f, "cost") ? parseMoney(f.cost, cur) : null, str(f, "why", 120)); await audit(d, "stock_count", f.variant, { counted: n, why: f.why }); }); return done(c, "/app/stock", c.var.t("انحفظ العدد.", "Count saved.")); });
 goods.post("/stock/transfer", need("stock"), async (c) => { const f = await form(c); await db(c, async (d) => { await transfer(d, asUuid(f.variant), asUuid(f.from), asUuid(f.to), int(f.qty, 1, 999999)); await audit(d, "stock_moved", f.variant, { qty: f.qty }); }); return done(c, "/app/stock", c.var.t("تم النقل.", "Moved.")); });
-goods.post("/stock/location", need("stock"), async (c) => { const f = await form(c); await db(c, (d) => d.run("insert into locations(name) values ($1)", [required(f, "name", "اسم المكان", "the name", 60)])); return done(c, "/app/stock", c.var.t("أضفناه.", "Added.")); });
+goods.post("/stock/location", need("stock"), async (c) => { mustHave(c.get("session").standing, "branches"); const f = await form(c); await db(c, (d) => d.run("insert into locations(name) values ($1)", [required(f, "name", "اسم المكان", "the name", 60)])); return done(c, "/app/stock", c.var.t("أضفناه.", "Added.")); });
 const WHY: Record<string, [string, string]> = { opening: ["رصيد أول", "Opening"], purchase: ["شراء", "Bought"], sale: ["بيع", "Sold"], return: ["رجع", "Returned"], adjust: ["جرد", "Count"], transfer: ["نقل", "Moved"] };
 goods.get("/stock/moves", need("stock"), async (c) => { const { t } = c.var, l = await db(c, (d) => d.all("select m.*, p.name_ar, p.name_en, v.title, o.name loc from stock_moves m join variants v on v.id = m.variant_id join products p on p.id = v.product_id join locations o on o.id = m.location_id order by m.id desc limit 200"));
   return c.html(<Panel c={c} title={t("حركات المخزون", "Stock movements")} on="stock"><Tabs items={[["/app/stock", t("الكل", "All")], ["/app/stock?low=1", t("قرّب يخلص", "Running low")], ["/app/stock/moves", t("الحركات", "Movements")]]} on="/app/stock/moves" /><div class="rows">{l.map((m) => <div class="row"><b class={m.qty < 0 ? "qty bad" : "qty good"}><bdi dir="ltr">{m.qty > 0 ? `+${m.qty}` : m.qty}</bdi></b><div class="grow"><strong>{pick(c.var.lang, m, "name")}{m.title && ` (${m.title})`}</strong><small>{t(...WHY[m.reason])} {m.ref} · {m.loc}</small></div><time>{fmtDate(m.at, c.var.lang, true)}</time><Num c={c} v={m.value} /></div>)}</div></Panel>); });
@@ -160,6 +162,5 @@ goods.get("/money/books", need("finance"), async (c) => {
 goods.get("/money/books.csv", need("finance"), async (c) => {
   const l = await db(c, async (d) => { await audit(d, "books_exported"); return d.all("select j.id, j.day, j.memo, l.account, a.name_ar, l.debit, l.credit from journal j join journal_lines l on l.entry_id = j.id join accounts a on a.code = l.account order by j.id, l.id"); }), cur = c.get("session").currency, dec = decimals(cur);
   // A cell that starts with = + - @ would run as a formula in Excel, so it gets a quote in front.
-  const cell = (v: unknown) => { let s = String(v ?? ""); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };
   return c.body("\uFEFF" + ["entry,date,memo,account,name,debit,credit", ...l.map((r) => [r.id, r.day, cell(r.memo), r.account, cell(r.name_ar), (r.debit / 10 ** dec).toFixed(dec), (r.credit / 10 ** dec).toFixed(dec)].join(","))].join("\r\n"), 200, { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": 'attachment; filename="books.csv"' });
 });
