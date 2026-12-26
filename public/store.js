@@ -63,7 +63,16 @@ if (side) $$("[name=zone]").forEach((z) => z.addEventListener("change", () => {
   $$("[data-total]").forEach((e) => (e.textContent = fmt(side, total)));
 }));
 const sum = $("[data-sum]");
-if (sum) { const b = sum.closest("[data-cur]"), run = () => { let v = 0; $$("[data-amount]:checked").forEach((i) => (v += +i.dataset.amount)); const total = fmt(b, tax(v + shipFor(v), +b.dataset.bp)); $$("[data-sum]").forEach((e) => (e.textContent = total)); }; $$(".funnelform input").forEach((i) => i.addEventListener("change", run)); run(); }
+if (sum) {
+  const b = sum.closest("[data-cur]"), run = () => {
+    let v = 0; $$("[data-amount]:checked").forEach((i) => (v += +i.dataset.amount));
+    $$("[data-sum]").forEach((e) => (e.textContent = fmt(b, tax(v + shipFor(v), +b.dataset.bp))));
+    const o = $("[name=offer]:checked"); if (o) $$("[data-price-now]").forEach((e) => (e.textContent = fmt(b, +o.dataset.amount)));
+  };
+  document.addEventListener("change", (e) => e.target.matches("[data-amount],[name=zone]") && run()); run();
+  // The bar with the price stays at the bottom of a phone until the order form itself is on screen.
+  const bar = $("[data-bar]"), f = $("#order"); if (bar && f) new IntersectionObserver(([e]) => bar.classList.toggle("off", e.isIntersecting || e.boundingClientRect.top < 0)).observe(f);
+}
 // Close the phone menu with Escape, and after choosing a link inside the same page.
 const menu = $(".menu"); if (menu) { menu.addEventListener("toggle", () => document.documentElement.classList.toggle("locked", menu.open)); document.addEventListener("keydown", (e) => e.key === "Escape" && menu.removeAttribute("open")); }
 // Product pictures: tap a small one and it takes the big place.

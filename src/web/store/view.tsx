@@ -30,7 +30,7 @@ export function Layout(p: { x: Ctx; title?: string; desc?: string; json?: object
   const own = set.accent && !x.q ? `:root{--accent:${set.accent};--on:${readable(set.accent)}}` : "";
   const style = own + [...x.rules].map(([css, k]) => `.${k}{${css}}`).join("");
   return <Html lang={x.lang} title={title} bar={th.bar} nonce={x.c.get("nonce")} style={style} body={`t-${th.id} pg-${p.page}`}
-    css={[...new Set(th.fonts)].map(fontHref).concat(asset("store.css"), asset(`t-${th.id}.css`))} js={[asset("store.js"), ...(th.js ? [asset(`t-${th.id}.js`)] : [])]}
+    css={[...new Set(th.fonts)].map(fontHref).concat(asset("store.css"), asset(`t-${th.id}.css`), ...(p.page === "sale" ? [asset("sale.css")] : []))} js={[asset("store.js"), ...(th.js ? [asset(`t-${th.id}.js`)] : [])]}
     head={<><meta name="description" content={(p.desc || tag || name).slice(0, 160)} /><meta property="og:title" content={title} />{p.noindex && <meta name="robots" content="noindex" />}
       {p.json && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(p.json).replace(/</g, "\\u003c") }}></script>}</>}>{raw(body)}</Html>;
 }

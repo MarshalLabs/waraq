@@ -13,6 +13,7 @@ import { HOMES, SHOPS } from "../../themes/samples.ts";
 import { sampleRows } from "../../themes/preview.ts";
 import { Img, Paras, cash, go, pairs, type Ctx } from "../../themes/kit.tsx";
 import { cookieOpts, done, fmtDate, form, imageUrl, ip, language, pick, sameOrigin, type C, type Env } from "../http.tsx";
+import { mountSales } from "./sale.tsx";
 import { Layout, OrderFields, skin } from "./view.tsx";
 
 export const store = new Hono<Env>();
@@ -220,35 +221,7 @@ store.post("/order/:token/credit", async (c) => {
 });
 store.post("/order/:token/add", async (c) => { await tenant(c, (db) => addUpsell(db, c.req.param("token")!)); return done(c, `${c.get("base")}/order/${c.req.param("token")}`); });
 
-// ── sales pages ──
-store.get("/f/:f", (c) => tenant(c, async (db) => {
-  const x = await ctx(c, db), { t } = x;
-  const f = await db.one(`select f.*, v.price, v.title vtitle, p.name_ar, p.name_en, p.body_ar, p.body_en, p.image, coalesce(s.on_hand - s.reserved, 0)::int free from funnels f join variants v on v.id = f.variant_id join products p on p.id = v.product_id
-     left join (stock_levels s join locations l on l.id = s.location_id and l.is_default) on s.variant_id = v.id where f.slug = $1 and (f.live or $2)`, [c.req.param("f"), x.preview]); if (!f) throw notFound();
-  const bump = f.bump_variant ? await db.one(`select v.price, p.name_ar, p.name_en, p.image from variants v join products p on p.id = v.product_id join stock_levels s on s.variant_id = v.id where v.id = $1 and v.active and p.status = 'active' and s.on_hand > s.reserved limit 1`, [f.bump_variant]) : null;
-  const zones = await zonesOf(db), P = pick(x.lang, f, "points"), offers: { qty: number; price: number }[] = f.offers;
-  if (!x.preview) hit(c.get("store").id, `f:${f.id}`);
-  const best = offers.length > 1 ? offers.reduce((a, b) => (b.price / b.qty < a.price / a.qty ? b : a)) : null;
-  const Points = P && (f.layout === "compare" ? <section class="wrap versus"><h2>{t("شو الفرق؟", "What is the difference?")}</h2><table><thead><tr><th></th><th>{pick(x.lang, f, "name")}</th><th>{t("البديل", "The alternative")}</th></tr></thead><tbody>{pairs(P).map(([a, b, d]) => <tr><th scope="row">{a}</th><td class="yes">{b || t("نعم", "Yes")}</td><td>{d || t("لا", "No")}</td></tr>)}</tbody></table></section> : <section class="why wrap"><ul>{pairs(P).map(([a, b]) => <li><i></i><div><strong>{a}</strong>{b && <span>{b}</span>}</div></li>)}</ul></section>);
-  const Form = <section class="funnelform" id="order"><form method="post" action={`${x.base}/f/${encodeURIComponent(f.slug)}`} data-ajax><h2>{t("اطلب الآن، والدفع عند الاستلام", "Order now, pay on delivery")}</h2>
-    <fieldset class="zones offers"><legend>{t("اختر الكمية", "Choose the quantity")}</legend>{offers.map((o, i) => <label class="pickone"><input type="radio" name="offer" value={i} checked={best ? o === best : i === 0} disabled={f.free < o.qty} data-amount={o.price} /><span>{o.qty === 1 ? t("قطعة واحدة", "One piece") : o.qty === 2 ? t("قطعتين", "Two pieces") : t(`${o.qty} قطع`, `${o.qty} pieces`)}{f.price * o.qty > o.price && <small> {t("بتوفّر", "you save")} {cash(x, f.price * o.qty - o.price)}</small>}</span><b>{cash(x, o.price)}</b></label>)}</fieldset>
-    <OrderFields x={x} zones={zones} />{bump && <label class="bump"><input type="checkbox" name="bump" value="1" data-amount={f.bump_price} /><Img x={x} src={bump.image} sizes="96px" /><span><strong>{t("ضيف", "Add")} {pick(x.lang, bump, "name")}</strong><small>{t("بسعر", "for")} {cash(x, f.bump_price)}{bump.price > f.bump_price && <> <s>{cash(x, bump.price)}</s></>}</small></span></label>}
-    <p class="err" role="alert" hidden></p>{f.free > 0 ? <button class="btn wide" data-bp={x.set.tax_inclusive ? 0 : x.set.tax_bp} data-dec={decimals(x.store.currency)} data-cur={cash(x, 0).replace("0", "{}")}>{t("أكّد الطلب", "Place order")} <span data-sum></span></button> : <p class="soldout">{t("نفد من المخزون حاليًا.", "Out of stock right now.")}</p>}<p class="fine">{t("ما في دفع الآن. بنتصل نأكد، وبتدفع لما توصلك.", "Nothing to pay now. We call to confirm, and you pay on arrival.")}</p></form></section>;
-  const Hero = <section class={`fhero ${f.layout}`}><div class="txt"><h1>{pick(x.lang, f, "title")}</h1><Paras text={pick(x.lang, f, "pitch")} /><p class="price big"><b>{cash(x, offers[0].price)}</b>{f.price > offers[0].price && <s>{cash(x, f.price)}</s>}</p><a class="btn" href="#order">{t("اطلبه الآن", "Order it now")}</a></div><div class="art"><img src={imageUrl(f.image, x.base)} alt={pick(x.lang, f, "name")} width="500" height="500" /></div></section>;
-  const Body = pick(x.lang, f, "body") && <section class="wrap narrow text"><h2>{t("تفاصيل المنتج", "About the product")}</h2><Paras text={pick(x.lang, f, "body")} /></section>;
-  const Faq = pick(x.lang, f, "faq") && <section class="wrap faq"><h2>{t("أسئلة شائعة", "Common questions")}</h2>{pairs(pick(x.lang, f, "faq")).map(([a, b]) => <details><summary>{a}</summary><p>{b}</p></details>)}</section>;
-  return c.html(<Layout x={x} title={pick(x.lang, f, "title")} desc={pick(x.lang, f, "pitch")} noindex={x.preview} bare page="sale">{f.layout === "direct" || f.layout === "bundle" ? <>{Hero}{Form}{Points}{Body}{Faq}</> : <>{Hero}{Points}{Body}{Form}{Faq}</>}</Layout>);
-}));
-store.post("/f/:f", async (c) => {
-  const f = await form(c), b = await buyer(c, f);
-  const o = await tenant(c, async (db) => {
-    await ctx(c, db);
-    const fn = await db.one("select * from funnels where slug = $1 and live", [c.req.param("f")]); if (!fn) throw notFound();
-    const offer = fn.offers[int(f.offer || "0", 0, fn.offers.length - 1)], z = b.zone ? await db.one("select name_ar from shipping_zones where id = $1", [b.zone]) : null;
-    return placeOrder(db, { ...b, city: z?.name_ar, channel: "funnel", funnel: fn.id, payment: "cod", items: [{ variant_id: fn.variant_id, qty: offer.qty, total: offer.price }, ...(f.bump && fn.bump_variant ? [{ variant_id: fn.bump_variant, qty: 1, total: fn.bump_price, kind: "bump" as const }] : [])] });
-  });
-  return done(c, `${c.get("base")}/order/${o.token}`);
-});
+mountSales(store, { tenant, ctx, buyer, zonesOf });
 
 const INFO: Record<string, { title: [string, string] }> = { delivery: { title: ["التوصيل والإرجاع", "Delivery and returns"] }, privacy: { title: ["الخصوصية", "Privacy"] } };
 store.get("/page/:page", (c) => tenant(c, async (db) => {

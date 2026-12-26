@@ -1,3 +1,5 @@
+// On a phone the room is wider than the screen: start in the middle, the reader swipes to see the rest.
+for (const f of document.querySelectorAll("[data-pan]")) { const go = () => { f.scrollLeft = (document.dir === "rtl" ? -1 : 1) * (f.scrollWidth - f.clientWidth) * .5; }; go(); f.querySelector("img")?.addEventListener("load", go, { once: true }); }
 // Turn the piece: drag it, or use the slider, or the arrow keys on the slider.
 for (const s of document.querySelectorAll("[data-spin]")) {
   const f = [...s.querySelectorAll("img")], r = s.querySelector("input"), reel = s.querySelector(".reel"); let from = null, at = 0;

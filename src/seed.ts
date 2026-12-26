@@ -8,7 +8,7 @@ import { moveMoney, recordExpense } from "./modules/accounting.ts";
 import { createPurchase, receivePurchase } from "./modules/inventory.ts";
 import { config } from "./config.ts";
 import pg from "pg";
-import { HOMES, SHOPS } from "./themes/samples.ts";
+import { HOMES, SALES, SHOPS } from "./themes/samples.ts";
 
 if (config.prod) throw new Error("The demo data is not for production.");
 const PW = "kahwa-sabah-1984";
@@ -42,10 +42,14 @@ for (const [th, shop] of Object.entries(SHOPS).sort(([a]) => (a === MAIN ? -1 : 
       vids.push(...(await d.all("select id from variants where product_id = $1 order by sort", [id])).map((v: any) => v.id)); cost.push(Math.round(p.price * BUY));
   });
   await run((d) => d.run("insert into discounts(code, kind, value, min_subtotal) values ('AHLAN','percent',10,10000)"));
+  const sale = SALES[th]; if (sale) await run(async (d) => {
+    const { item, offers, bump, ...rest } = sale, v = async (k: unknown) => (k ? (await d.one("select v.id from variants v join products p on p.id = v.product_id where p.slug = $1 order by v.sort limit 1", [k]))?.id ?? null : null), row: Record<string, unknown> = { ...rest, live: true, variant_id: await v(item), bump_variant: await v(bump), offers: JSON.stringify(offers.map(([qty, price]) => ({ qty, price }))) };
+    if (main) Object.assign(row, { bump_variant: vids[6], bump_price: 5500, upsell_variant: vids[2], upsell_price: 6900 });
+    await d.run(`insert into funnels(${Object.keys(row).join(",")}) values (${Object.keys(row).map((_, i) => `$${i + 1}`).join(",")})`, Object.values(row));
+  });
   if (!main) { console.log(slug, "ready"); continue; }
   await run(async (d) => {
     const sup = (await d.one("insert into suppliers(name, phone) values ('دار النشر (مثال)', '') returning id"))!.id, p = await createPurchase(d, { supplier: sup, tax: 0, items: vids.map((v, i) => ({ variant_id: v, qty: i === 4 ? 9 : 28, cost: cost[i] })) }); await receivePurchase(d, p);
-    await d.run(`insert into funnels(slug, layout, title_ar, title_en, pitch_ar, pitch_en, points_ar, points_en, faq_ar, faq_en, variant_id, offers, bump_variant, bump_price, upsell_variant, upsell_price, live) values ('akl','bundle','شو نطبخ اليوم؟ خلص السؤال','What do we cook today? Answered','80 طبخة بيت، مكتوبة على مقاس عيلة من خمسة، ومعظمها بأقل من ساعة.','80 home recipes, written for a family of five, most of them under an hour.','80 طبخة | مرتّبة حسب الوقت اللي عندك\nمقادير بالكاسة والملعقة | بدون ميزان\nورق بيتحمّل المطبخ | بتمسحه بفوطة','80 recipes | Sorted by the time you have\nCups and spoons | No scale needed\nPaper made for kitchens | Wipes clean','بينفع لمبتدئ؟ | نعم. كل طبخة فيها الخطوات بالترتيب وصورة.\nإذا ما عجبني؟ | افحصه قبل ما تدفع، وبترجعه مع المندوب.','Is it for beginners? | Yes. Every recipe has steps in order and a picture.\nWhat if I do not like it? | Look at it before you pay and hand it back to the courier.',$1,$2,$3,5500,$4,6900,true)`, [vids[5], JSON.stringify([{ qty: 1, price: 14000 }, { qty: 2, price: 25000 }, { qty: 3, price: 34500 }]), vids[6], vids[2]]);
   });
   const zone = (await run((d) => d.all("select id, name_ar from shipping_zones order by sort"))) as any[], fid = ((await run((d) => d.one("select id from funnels"))) as any).id, made: string[] = [];
   for (let i = 0; i < 46; i++) { const p = people[rnd(rnd(3) ? 10 : 4)], z = zone[rnd(2)], fun = i % 5 === 2; await run(async (d) => { const o = await placeOrder(d, { channel: fun ? "funnel" : "store", funnel: fun ? fid : null, payment: "cod", name: p[0], phone: "+962" + p[1].slice(1), city: z.name_ar, address: "شارع الجامعة، بناية 12 (مثال)", zone: z.id, items: fun ? [{ variant_id: vids[5], qty: 2, total: 25000 }] : [{ variant_id: vids[rnd(8)], qty: 1 + rnd(2) }, ...(rnd(2) ? [{ variant_id: vids[rnd(8)], qty: 1 }] : [])] }).catch(() => null); if (o) made.push(o.id); }); }

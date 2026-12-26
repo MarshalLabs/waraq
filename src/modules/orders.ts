@@ -40,7 +40,7 @@ export type NewItem = { variant_id: string; qty: number; price?: number; total?:
 export interface NewOrder {
   channel: "store" | "funnel" | "pos" | "manual"; payment: "cod" | "transfer" | "cash"; items: NewItem[];
   name?: string; phone?: string; city?: string; address?: string; note?: string; marketing?: boolean;
-  zone?: string | null; code?: string; funnel?: string | null; customer?: string | null; discount?: number;
+  zone?: string | null; code?: string; funnel?: string | null; version?: string; customer?: string | null; discount?: number;
 }
 
 /** Prices always come from the database (or a funnel offer the server looked up), never from the browser. */
@@ -82,10 +82,10 @@ export async function placeOrder(db: Db, o: NewOrder): Promise<{ id: string; num
   const number = await next(db, "order"), tok = token(18);
   const r = (await db.one(
     `insert into orders(number, token, channel, funnel_id, customer_id, payment, name, phone, city, address, note, zone_id, location_id,
-                        subtotal, discount, shipping, tax, total, tax_bp, tax_inclusive, discount_code)
-     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21) returning id`,
+                        subtotal, discount, shipping, tax, total, tax_bp, tax_inclusive, discount_code, page_version)
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22) returning id`,
     [number, tok, o.channel, o.funnel ?? null, customer, o.payment, o.name ?? "", o.phone ?? "", o.city ?? "", o.address ?? "", o.note ?? "", o.zone ?? null, location,
-      subtotal, discount, shipping, t.tax, t.total, set.tax_bp, set.tax_inclusive, code]))!;
+      subtotal, discount, shipping, t.tax, t.total, set.tax_bp, set.tax_inclusive, code, o.version ?? ""]))!;
   for (const l of lines) await addLine(db, r.id, l);
   return { id: r.id, number, token: tok, total: t.total };
 }
