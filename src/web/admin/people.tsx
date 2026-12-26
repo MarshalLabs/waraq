@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { audit } from "../../core/audit.ts";
+import { iam } from "../../db.ts";
 import { can } from "../../core/permissions.ts";
 import { UserError, asUuid, day, notFound, oneOf, parseMoney, parsePhone, required, str } from "../../core/util.ts";
 import { PEOPLE, SEGMENTS, forget } from "../../modules/crm.ts";
@@ -56,4 +57,6 @@ people.post("/:id/credit", need("orders"), async (c) => {
 people.post("/:id/note", async (c) => { const f = await form(c), id = asUuid(c.req.param("id")); await db(c, (d) => d.run("insert into activities(customer_id, kind, body) values ($1,'note',$2)", [id, required(f, "body", "الملاحظة", "the note", 2000)])); return done(c, `/app/customers/${id}`); });
 people.post("/:id/task", async (c) => { const f = await form(c), id = asUuid(c.req.param("id")); await db(c, (d) => d.run("insert into tasks(customer_id, title, due) values ($1,$2,$3)", [id, required(f, "title", "المتابعة", "the follow-up"), day(f.due)])); return done(c, `/app/customers/${id}`, c.var.t("بنذكّرك بالصفحة الرئيسية يومها.", "It will show on your home page that day.")); });
 people.post("/:id/deal", async (c) => { const f = await form(c), id = asUuid(c.req.param("id")); await db(c, (d) => d.run("insert into deals(customer_id, title, amount) values ($1,$2,$3)", [id, required(f, "title", "وصف الصفقة", "what they want", 160), parseMoney(f.amount, c.get("session").currency)])); return done(c, "/app/customers/deals"); });
-people.post("/:id/forget", need("settings"), async (c) => { const id = asUuid(c.req.param("id")); await db(c, async (d) => { if (!(await forget(d, id))) throw notFound(); await audit(d, "customer_erased", id); }); return done(c, "/app/customers", c.var.t("تم مسح بياناته الشخصية.", "Personal data erased.")); });
+people.post("/:id/forget", need("settings"), async (c) => { const id = asUuid(c.req.param("id")); const orders = await db(c, async (d) => { const l = await d.all("select id from orders where customer_id = $1", [id]); if (!(await forget(d, id))) throw notFound(); await audit(d, "customer_erased", id); return l.map((o) => `mail:${o.id}`); });
+  // The "new order" emails kept in the sending list carry the buyer's name too.
+  await iam.run("update iam.outbox set body = '' where tenant_id = $1 and once = any($2)", [c.get("session").tenantId, orders]); return done(c, "/app/customers", c.var.t("تم مسح بياناته الشخصية.", "Personal data erased.")); });

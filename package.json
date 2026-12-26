@@ -11,6 +11,7 @@
     "start": "tsx src/server.tsx",
     "migrate": "tsx src/migrate.ts",
     "reset-password": "tsx src/reset-password.ts",
+    "plans": "tsx src/operator.ts",
     "seed": "tsx src/seed.ts",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test --test-concurrency=2 --test-reporter=spec tests/*.test.ts",

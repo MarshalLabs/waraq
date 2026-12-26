@@ -16,6 +16,7 @@ export async function forget(db: Db, id: string) {
   if (await db.one("select 1 from orders where customer_id = $1 and status in ('new','confirmed','shipped')", [id])) throw new UserError("عنده طلب شغّال. خلّص الطلب أو ألغِه أولًا.", "This person has an open order. Finish or cancel it first.", 409);
   const fake = "+99" + String(Math.floor(1e10 + Math.random() * 8.9e10));
   await db.run("update orders set name = 'زبون محذوف', phone = '', address = '', city = '', note = '' where customer_id = $1", [id]);
+  await db.run("update quotes set name = 'زبون محذوف', phone = '', address = '', note = '', state = case when state = 'open' then 'declined' else state end where customer_id = $1", [id]);
   await db.run("delete from activities where customer_id = $1", [id]); await db.run("delete from tasks where customer_id = $1", [id]); await db.run("delete from deals where customer_id = $1", [id]);
   return db.run("update customers set name = 'زبون محذوف', phone = $2, email = '', city = '', address = '', tags = '{}', marketing_ok = false where id = $1", [id, fake]);
 }

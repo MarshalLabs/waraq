@@ -4,3 +4,4 @@
 .a4 .sheet{width:210mm;padding:12.9mm 0;display:grid;grid-template-columns:repeat(3,70mm);grid-auto-rows:33.9mm}.roll .sheet{width:50mm}.roll .lb{width:50mm;height:30mm;break-after:page}
 @media screen{.sheet{box-shadow:0 0 0 1px #cdd6ec;margin:16px;background:#fff}.lb{outline:1px dashed #cdd6ec}}
 @page{margin:0}
+@media print{.labels .noprint{display:none}}

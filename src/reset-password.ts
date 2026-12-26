@@ -1,4 +1,4 @@
-/** For a person who forgot their password, until email sending is connected. Run on the server, after checking who they are:
+/** For a person who forgot their password, if email is not connected or does not reach them. Run on the server, after checking who they are:
  *  npm run reset-password -- their@email.com  → prints a new password once and logs all their devices out. */
 import { closeDb, iam } from "./db.ts";
 import { hashPassword, token } from "./core/crypto.ts";
