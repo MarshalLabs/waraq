@@ -1,0 +1,35 @@
+# Security
+
+No system is unhackable, and this document does not say so. It says what is protected, how it was checked, and what is still open.
+
+## What is protected
+
+| Attack | Protection | Checked by |
+|---|---|---|
+| Reading another business's data | Forced row-level security, business id in every foreign key, 404 for foreign ids | `isolation.test.ts`: raw SQL, forged ids, pictures, previews |
+| Stolen database | Passwords with scrypt (about 128 MB per guess), sessions and invites stored only as hashes, two-step secrets encrypted with a key outside the database | `login.test.ts` |
+| Guessing passwords | 12 characters or more, limits per address and per account, 15 minute lock after 8 tries, same answer for unknown emails at login | `login.test.ts` |
+| Stolen password | Two-step login, backup codes that work once, a new session after each step | `login.test.ts` |
+| Acting through another website | A key in every form, origin check, SameSite cookies | `login.test.ts` |
+| Script in a name, note or page | Everything is escaped, pages are data and not HTML, and the browser is told to run only our own files | `shop.test.ts`, browser test |
+| Changing a price in the browser | The server reads every price from the database | `shop.test.ts` |
+| Buying more than exists, using a code twice, double clicks | Row locks and constraints | `money.test.ts`, `shop.test.ts` |
+| Harmful picture | Only JPG, PNG, WebP. The picture is drawn again from its pixels, so hidden data and location are removed | `isolation.test.ts` |
+| An employee going too far | Five roles, checked on every request. Removing someone works at once. Activity log cannot be edited | `login.test.ts` |
+| A shop page attacking the panel | In production, shops live on another domain and never receive the panel's cookie | browser test |
+| Spreadsheet formula in an export | Disarmed | `shop.test.ts` |
+| Known holes in libraries | 7 main libraries plus fonts, `npm audit` clean on 26 Dec 2026 | run it again before each release |
+
+Card numbers are never asked for or stored.
+
+## Still open, on purpose or for now
+
+1. **No outside test yet.** The same author wrote the code and the tests. Before real customers, pay an independent tester.
+2. **Forgotten passwords** need a person: `npm run reset-password` on the server. A reset by email needs an email service.
+3. **Emails are not confirmed** at signup, for the same reason. The signup page tells you if an email already has an account.
+4. **Someone who knows an owner's email can keep locking new logins** for 15 minutes. Open sessions continue.
+5. **Two-step login is offered, not forced.** Consider forcing it for owners.
+6. A cashier can give any discount at the counter. It is written in the activity log, but there is no limit.
+7. No flood protection beyond the per-address limits. Put a service such as Cloudflare in front.
+8. Order pages open with a secret link, without a login. They show the items and the total, not the address or phone.
+9. Privacy law (Jordan's Law 24 of 2023, and GDPR if you sell to Europe) needs a lawyer. The app can erase a person, but there is no contract or policy for shops yet.

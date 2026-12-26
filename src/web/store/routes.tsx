@@ -57,7 +57,7 @@ store.get("/media/:id", async (c) => {
 store.get("/", (c) => tenant(c, async (db) => {
   const x = await ctx(c, db), page = (await db.one("select draft, live from pages where slug = 'home'"))!;
   const sections: Section[] = x.preview ? (c.req.query("theme") ? starterHome(x.th) : page.draft) : page.live;
-  if (!x.preview) await hit(db, "home");
+  if (!x.preview) hit(c.get("store").id, "home");
   const featured = await db.all(`${PRODUCT_LIST} where p.status = 'active' and p.featured group by p.tenant_id, p.id, c.tenant_id, c.id order by p.created_at desc limit 24`);
   const fresh = await db.all(`${PRODUCT_LIST} where p.status = 'active' group by p.tenant_id, p.id, c.tenant_id, c.id order by p.created_at desc limit 24`);
   return c.html(<Layout x={x} noindex={x.preview}><Sections x={x} sections={sections} data={{ featured, fresh, cats: x.cats }} /></Layout>);
@@ -83,7 +83,7 @@ store.get("/p/:p", (c) => tenant(c, async (db) => {
   if (!vs.length) throw notFound();
   const more = await db.all(`${PRODUCT_LIST} where p.status = 'active' and p.id <> $1 and (p.category_id = $2 or $2::uuid is null) group by p.tenant_id, p.id, c.tenant_id, c.id order by p.featured desc, p.created_at desc limit 4`, [p.id, p.category_id]);
   const zone = await db.one("select * from shipping_zones where active order by sort limit 1"), first = vs.find((v) => v.free > 0) ?? vs[0], name = pick(x.lang, p, "name"), any = vs.some((v) => v.free > 0);
-  if (!x.preview) await hit(db, "product");
+  if (!x.preview) hit(c.get("store").id, "product");
   const d = decimals(x.store.currency), url = `${c.req.header("host") ?? ""}${x.base}/p/${p.slug}`;
   return c.html(<Layout x={x} title={name} desc={pick(x.lang, p, "body")} json={{ "@context": "https://schema.org", "@type": "Product", name, description: pick(x.lang, p, "body").slice(0, 500), sku: first.sku, offers: vs.map((v) => ({ "@type": "Offer", price: (v.price / 10 ** d).toFixed(d), priceCurrency: x.store.currency, availability: `https://schema.org/${v.free > 0 ? "InStock" : "OutOfStock"}`, url: `https://${url}` })) }}>
     <section class="wrap product"><div class="pic"><img src={imageUrl(p.image, x.base)} alt={name} width="700" height="700" /></div>
@@ -107,7 +107,7 @@ store.post("/cart", async (c) => {
   await tenant(c, async (db) => {
     const s = await db.one("select coalesce(s.on_hand - s.reserved, 0) free from variants v left join (stock_levels s join locations l on l.id = s.location_id and l.is_default) on s.variant_id = v.id where v.id = $1 and v.active", [v]);
     if (!s || s.free < want) throw new UserError(s?.free > 0 ? `المتوفر ${s!.free} فقط.` : "نفد من المخزون.", s?.free > 0 ? `Only ${s!.free} available.` : "Out of stock.", 409);
-    await hit(db, "cart");
+    hit(c.get("store").id, "cart");
   });
   if (at) at.q = want; else cart.push({ v, q });
   writeCart(c, cart);
@@ -139,7 +139,7 @@ const zonesOf = (db: Db) => db.all("select * from shipping_zones where active or
 store.get("/checkout", (c) => tenant(c, async (db) => {
   const x = await ctx(c, db), { t } = x, ls = await cartLines(c, db); if (!ls.length) return c.redirect(`${x.base}/cart`);
   const zones = await zonesOf(db), sum = ls.reduce((s, l) => s + l.price * l.qty, 0);
-  await hit(db, "checkout");
+  hit(c.get("store").id, "checkout");
   const code = (c.req.query("code") ?? "").toUpperCase().slice(0, 20); let off = 0, codeMsg = "";
   if (code) {
     await limit(`code:${ip(c)}`, 20, 600);
@@ -161,7 +161,7 @@ store.get("/checkout", (c) => tenant(c, async (db) => {
 async function buyer(c: C, f: Record<string, string>) {
   if (f.website) throw new UserError("تعذّر إرسال الطلب.", "We couldn't send the order.");
   const id = c.get("store").id;
-  await limit(`order:${id}:${ip(c)}`, 12, 3600); 
+  await limit(`order:${id}:${ip(c)}`, 40, 3600); // many buyers share one mobile network address
   const phone = parsePhone(required(f, "phone", "رقم الهاتف", "your phone number", 30), c.get("store").country);
   await limit(`order:${id}:${phone}`, 6, 3600);
   return { name: required(f, "name", "اسمك", "your name", 120), phone, address: required(f, "address", "عنوانك", "your address", 300), zone: /^[0-9a-f-]{36}$/.test(f.zone ?? "") ? f.zone : null, note: str(f, "note", 300), marketing: f.marketing === "1" };
@@ -199,7 +199,7 @@ store.get("/f/:f", (c) => tenant(c, async (db) => {
      left join (stock_levels s join locations l on l.id = s.location_id and l.is_default) on s.variant_id = v.id where f.slug = $1 and (f.live or $2)`, [c.req.param("f"), x.preview]); if (!f) throw notFound();
   const bump = f.bump_variant ? await db.one(`select v.price, p.name_ar, p.name_en, p.image from variants v join products p on p.id = v.product_id join stock_levels s on s.variant_id = v.id where v.id = $1 and v.active and p.status = 'active' and s.on_hand > s.reserved limit 1`, [f.bump_variant]) : null;
   const zones = await zonesOf(db), P = pick(x.lang, f, "points"), offers: { qty: number; price: number }[] = f.offers;
-  if (!x.preview) await hit(db, `f:${f.id}`);
+  if (!x.preview) hit(c.get("store").id, `f:${f.id}`);
   const best = offers.length > 1 ? offers.reduce((a, b) => (b.price / b.qty < a.price / a.qty ? b : a)) : null;
   const Points = P && (f.layout === "compare" ? <section class="wrap versus"><h2>{t("شو الفرق؟", "What is the difference?")}</h2><table><thead><tr><th></th><th>{pick(x.lang, f, "name")}</th><th>{t("البديل", "The alternative")}</th></tr></thead><tbody>{pairs(P).map(([a, b, d]) => <tr><th scope="row">{a}</th><td class="yes">{b || t("نعم", "Yes")}</td><td>{d || t("لا", "No")}</td></tr>)}</tbody></table></section> : <section class="why wrap"><ul>{pairs(P).map(([a, b]) => <li><i></i><div><strong>{a}</strong>{b && <span>{b}</span>}</div></li>)}</ul></section>);
   const Form = <section class="funnelform" id="order"><form method="post" action={`${x.base}/f/${encodeURIComponent(f.slug)}`} data-ajax><h2>{t("اطلب الآن، والدفع عند الاستلام", "Order now, pay on delivery")}</h2>

@@ -3,7 +3,7 @@ import type { Row } from "../../db.ts";
 import { money } from "../../core/util.ts";
 import { SECTION_NAMES, theme, type Section, type Theme } from "../../themes/index.ts";
 import { asset, fontHref } from "../assets.ts";
-import { Html, imageUrl, pick, type C, type Lang } from "../http.tsx";
+import { Html, imageUrl, pick, whatsapp, type C, type Lang } from "../http.tsx";
 
 export const I = {
   cart: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 11.5H6.2zM9 8V6.5a3 3 0 0 1 6 0V8" /></svg>,
@@ -21,6 +21,7 @@ export const cash = (x: Ctx, v: number) => money(v, x.store.currency, x.lang);
 export function Layout(p: { x: Ctx; title?: string; desc?: string; image?: string; json?: object; noindex?: boolean; bare?: boolean; children?: Child }) {
   const { x } = p, { t, base, set, th } = x, name = pick(x.lang, set, "name"), title = p.title ? `${p.title} | ${name}` : `${name}${pick(x.lang, set, "tagline") ? " | " + pick(x.lang, set, "tagline") : ""}`;
   const link = (h: string) => base + h + x.q, other = x.lang === "ar" ? "en" : "ar";
+  const wa = set.phone && whatsapp(set.phone, x.store.country, "");
   const note = pick(x.lang, set, "announcement");
   return <Html lang={x.lang} title={title} css={[fontHref(th.display), ...(th.body !== th.display ? [fontHref(th.body)] : []), asset("store.css"), `${base}/theme.css?t=${th.id}${x.preview ? "" : (set.accent ?? "").replace("#", "&a=")}`]} js={asset("store.js")}
     attrs={{ "data-head": th.head, "data-hero": th.hero, "data-card": th.card }}
@@ -39,7 +40,7 @@ export function Layout(p: { x: Ctx; title?: string; desc?: string; image?: strin
     <main id="main">{p.children}</main>
     <footer class="foot"><div><strong>{name}</strong><p>{pick(x.lang, set, "tagline")}</p></div>
       <div><a href={link("/shop")}>{t("كل المنتجات", "All products")}</a><a href={link("/page/delivery")}>{t("التوصيل والإرجاع", "Delivery and returns")}</a><a href={link("/page/privacy")}>{t("الخصوصية", "Privacy")}</a></div>
-      <div>{set.phone && <a href={`tel:${set.phone}`}><bdi dir="ltr">{set.phone}</bdi></a>}{set.email && <a href={`mailto:${set.email}`}>{set.email}</a>}{set.instagram && <a href={`https://instagram.com/${set.instagram}`} rel="noopener"><bdi>@{set.instagram}</bdi></a>}{set.address && <span>{set.address}</span>}{set.tax_number && <span>{t("الرقم الضريبي", "Tax number")}: <bdi>{set.tax_number}</bdi></span>}</div></footer>
+      <div>{set.phone && <a href={`tel:${set.phone}`}><bdi dir="ltr">{set.phone}</bdi></a>}{wa && <a href={wa} rel="noopener">{t("راسلنا واتساب", "WhatsApp us")}</a>}{set.email && <a href={`mailto:${set.email}`}>{set.email}</a>}{set.instagram && <a href={`https://instagram.com/${set.instagram}`} rel="noopener"><bdi>@{set.instagram}</bdi></a>}{set.address && <span>{set.address}</span>}{set.tax_number && <span>{t("الرقم الضريبي", "Tax number")}: <bdi>{set.tax_number}</bdi></span>}</div></footer>
   </Html>;
 }
 

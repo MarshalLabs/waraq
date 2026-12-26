@@ -5,7 +5,7 @@ import { config } from "../config.ts";
 import { csrfFor, same } from "../core/crypto.ts";
 import { loadSession, type Session } from "../core/auth.ts";
 import { can, type Permission } from "../core/permissions.ts";
-import { UserError, money, type Form } from "../core/util.ts";
+import { UserError, money, parsePhone, type Form } from "../core/util.ts";
 import { withTenant, type Db } from "../db.ts";
 import type { Child } from "hono/jsx";
 
@@ -89,6 +89,10 @@ export function imageUrl(ref: string | null | undefined, base: string, w = 0): s
   if (ref && /^[0-9a-f-]{36}$/.test(ref)) return `${base}/media/${ref}${w && w <= 480 ? "?s=1" : ""}`;
   const m = /^art:([a-z]+):(\d+)$/.exec(ref ?? "");
   return m ? `/assets/art/${m[1]}-${m[2]}.svg` : "/assets/art/box-7.svg";
+}
+/** Opens WhatsApp with the message ready. The person still presses send. Empty when the number can't have WhatsApp. */
+export function whatsapp(phone: string, country: string, text: string): string {
+  try { const p = parsePhone(phone, country); return /^\+962[2356]/.test(p) ? "" : `https://wa.me/${p.slice(1)}?text=${encodeURIComponent(text)}`; } catch { return ""; }
 }
 export function Html(p: { lang: Lang; title: string; css: string[]; js?: string; body?: string; attrs?: Record<string, string>; head?: Child; children?: Child }) {
   return (<>{hon("<!DOCTYPE html>")}<html lang={p.lang} dir={p.lang === "ar" ? "rtl" : "ltr"}>

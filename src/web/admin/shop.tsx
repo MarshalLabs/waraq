@@ -14,6 +14,8 @@ import { Empty, F, Field, Panel, Tabs } from "./view.tsx";
 
 export const shop = new Hono<Env>();
 export const storeUrl = (slug: string, path = "/") => (config.storeDomain ? `${config.prod ? "https" : "http"}://${slug}.${config.storeDomain}${config.prod ? "" : ":" + config.port}` : `/s/${slug}`) + path;
+/** Full address, for messages and copying. */
+export const fullStoreUrl = (slug: string, path: string) => (config.storeDomain ? "" : config.origin) + storeUrl(slug, path);
 const ctxUrl = (c: C, path = "/") => storeUrl(c.get("session").slug, path);
 
 shop.get("/media/:id", async (c) => {
@@ -59,7 +61,7 @@ shop.get("/store/edit", need("store"), async (c) => {
 });
 shop.post("/store/draft", need("store"), async (c) => { const f = await form(c), s = parseSections(f.sections ?? ""); await db(c, async (d) => { await d.run("update pages set draft = $1, updated_at = now() where slug = 'home'", [JSON.stringify(s)]); }); return done(c, "/app/store/edit"); });
 shop.post("/store/live", need("store"), async (c) => { await db(c, async (d) => { await d.run("update pages set live = draft where slug = 'home'"); await audit(d, "page_published", "home"); }); return done(c, "/app/store/edit", c.var.t("نشرنا التغييرات.", "Your changes are live.")); });
-shop.post("/store/image", need("store"), async (c) => { const f = (await c.req.parseBody()).file; if (!(f instanceof File) || !f.size) throw new UserError("اختر صورة.", "Choose a picture."); const id = await db(c, (d) => saveImage(d, c.get("session").tenantId!, f)); return c.json({ id, url: imageUrl(id, "/app", 480) }); });
+shop.post("/store/image", need("store"), async (c) => { await auth.limit(`upload:${c.get("session").tenantId}`, 300, 3600); const f = (await c.req.parseBody()).file; if (!(f instanceof File) || !f.size) throw new UserError("اختر صورة.", "Choose a picture."); const id = await db(c, (d) => saveImage(d, c.get("session").tenantId!, f)); return c.json({ id, url: imageUrl(id, "/app", 480) }); });
 
 // ── sales pages ──
 shop.get("/funnels", need("funnels"), async (c) => {

@@ -1,3 +1,4 @@
+import { limit } from "../../core/auth.ts";
 import { Hono } from "hono";
 import { audit } from "../../core/audit.ts";
 import { can } from "../../core/permissions.ts";
@@ -27,7 +28,7 @@ goods.get("/products/import", need("products"), (c) => { const { t } = c.var; re
   <ol class="how"><li>{t("في متجرك القديم، صدّر المنتجات كملف CSV. شوبيفاي: Products ثم Export. ووكومرس: Products ثم Export.", "In your old shop, export the products as a CSV file. Shopify: Products, then Export. WooCommerce: Products, then Export.")}</li><li>{t("اختر الملف هون. بننقل الاسم والوصف والسعر والخيارات والكمية والتكلفة.", "Choose the file here. We bring the name, description, price, options, quantity and cost.")}</li><li>{t("الصور ما بتنتقل لحالها. أضفها بعدين لكل منتج.", "Pictures do not come with the file. Add them to each product afterwards.")}</li></ol>
   <F c={c} action="/app/products/import" enctype="multipart/form-data" class="stack"><Field label={t("ملف CSV", "CSV file")}><input type="file" name="file" accept=".csv,text/csv" required /></Field><button class="btn">{t("استورد", "Import")}</button></F></Panel>); });
 goods.post("/products/import", need("products"), async (c) => {
-  const file = (await c.req.parseBody()).file; if (!(file instanceof File) || !file.size) throw new UserError("اختر الملف.", "Choose the file.");
+  await limit(`import:${c.get("session").tenantId}`, 20, 3600); const file = (await c.req.parseBody()).file; if (!(file instanceof File) || !file.size) throw new UserError("اختر الملف.", "Choose the file.");
   if (file.size > 5 * 1024 * 1024) throw new UserError("الملف أكبر من 5 ميجا.", "The file is larger than 5 MB.");
   const text = await file.text(), r = await db(c, async (d) => { const x = await importProducts(d, text, c.get("session").currency); await audit(d, "products_imported", "", { added: x.added }); return x; });
   return done(c, "/app/products", c.var.t(`أضفنا ${r.added} منتج.${r.skipped.length ? ` تخطّينا ${r.skipped.length} بدون سعر.` : ""}`, `Added ${r.added} products.${r.skipped.length ? ` Skipped ${r.skipped.length} without a price.` : ""}`));

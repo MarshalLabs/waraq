@@ -1,0 +1,11 @@
+import { test, after } from "node:test"; import assert from "node:assert/strict"; import { execFileSync } from "node:child_process";
+import { Browser, PW, addProduct, app, closeDb, openShop, order, publish } from "./helper.ts"; import { saveHits } from "../src/modules/store.ts";
+after(() => closeDb());
+test("page views are all counted, for the right shop", async () => { const a = await openShop(), b = await openShop(); await addProduct(a); await addProduct(b); await publish(a); await publish(b); await Promise.all(Array.from({ length: 25 }, () => new Browser().get(`/s/${a.slug}`))); await new Browser().get(`/s/${b.slug}`); await saveHits(); await new Browser().get(`/s/${a.slug}`); await saveHits(); const n = (s: any) => s.db((d: any) => d.one("select hits from visits where key = 'home'")).then((r: any) => r.hits); assert.deepEqual([await n(a), await n(b)], [26, 1]); });
+test("WhatsApp buttons carry the right number and message, and code in a name stays text", async () => {
+  const s = await openShop(), p = await addProduct(s); await publish(s); await order(s, [[p.v, 1]], { name: `"><script>x</script>&text=evil`, phone: "0791112223" }); const o = await s.db((d) => d.one("select id, customer_id from orders")), page = await s.b.get(`/app/orders/${o.id}`), href = /href="(https:\/\/wa\.me\/962791112223\?text=[^"]+)"/.exec(page.text)![1], u = new URL(href.replaceAll("&amp;", "&"));
+  assert.equal([...u.searchParams.keys()].length, 1); assert.match(u.searchParams.get("text")!, /طلبك رقم 1 بقيمة 12 د\.أ/); assert.ok(!page.text.includes("<script>x")); await s.b.post(`/app/orders/${o.id}/to`, { to: "confirmed" }); assert.match((await s.b.get(`/app/orders/${o.id}`)).text, /ابعت العنوان للمندوب/); assert.match((await s.b.get(`/app/customers/${o.customer_id}`)).text, /wa\.me\/962791112223/);
+});
+test("a password reset on the server works once printed, and logs other devices out", async () => {
+  const s = await openShop(), out = execFileSync("npx", ["tsx", "src/reset-password.ts", s.email], { env: process.env, encoding: "utf8" }), pw = /New password: (\S+)/.exec(out)![1]; assert.equal((await s.b.get("/app")).status, 302); assert.equal((await new Browser().post("/login", { email: s.email, password: PW })).status, 401); assert.equal((await new Browser().post("/login", { email: s.email, password: pw })).to, "/app");
+});

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import sharp from "sharp";
 import { z } from "zod";
 import { config } from "../config.ts";
-import type { Db } from "../db.ts";
+import { withTenant, type Db } from "../db.ts";
 import { UserError } from "../core/util.ts";
 import type { Section } from "../themes/index.ts";
 import { CHART } from "./accounting.ts";
@@ -46,8 +46,17 @@ export async function setupTenant(db: Db, t: { name: string; country: string; cu
   for (const [i, z] of zones.entries()) await db.run("insert into shipping_zones(name_ar, name_en, fee, days, sort) values ($1,$2,$3,$4,$5)", [z[0], z[1], z[2], z[3], i]);
 }
 
-export const hit = (db: Db, key: string) =>
-  db.run("insert into visits as v(key) values ($1) on conflict (tenant_id, day, key) do update set hits = v.hits + 1", [key]);
+// Page views are counted in memory and written together every few seconds. Writing on every view would make
+// all visitors of one page wait for the same row.
+const seen = new Map<string, Map<string, number>>();
+export function hit(tenant: string, key: string) {
+  const m = seen.get(tenant) ?? new Map<string, number>(); seen.set(tenant, m); m.set(key, (m.get(key) ?? 0) + 1);
+}
+export async function saveHits() {
+  const batch = [...seen]; seen.clear();
+  for (const [tenant, m] of batch) await withTenant(tenant, null, (db) => db.run("insert into visits as v(key, hits) select * from unnest($1::text[], $2::int[]) on conflict (tenant_id, day, key) do update set hits = v.hits + excluded.hits", [[...m.keys()], [...m.values()]]))
+    .catch((e) => console.error(JSON.stringify({ at: new Date().toISOString(), error: `page views not saved: ${e.message}` })));
+}
 
 // ── pictures ──
 const file = (tenant: string, id: string, small: boolean) => join(config.dataDir, "media", tenant, `${id}${small ? "-s" : ""}.webp`);
