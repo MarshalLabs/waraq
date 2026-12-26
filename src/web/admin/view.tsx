@@ -22,7 +22,7 @@ const NAV: Nav[] = [
 export function Panel({ c, title, on, actions, wide, children }: { c: C; title: string; on: string; actions?: Child; wide?: boolean; children?: Child }) {
   const s = c.get("session"), { t, lang } = c.var, msg = flash(c), items = NAV.filter((n) => can(s.role!, n[4])), bar = items.filter((n) => ["home", "orders", "pos", "products"].includes(n[1]));
   const Item = ([href, key, ar, en]: Nav) => <a href={href} aria-current={on === key ? "page" : undefined}>{icons[key]}<span>{t(ar, en)}</span></a>;
-  return <Html lang={lang} title={`${title} | ${s.tenantName}`} css={[fontHref("IBM Plex Sans Arabic"), asset("panel.css")]} js={asset("panel.js")} body={wide ? "panel wide" : "panel"}>
+  return <Html lang={lang} title={`${title} | ${s.tenantName}`} css={[fontHref("IBM Plex Sans Arabic"), asset("panel.css")]} js={[asset("panel.js")]} body={wide ? "panel wide" : "panel"}>
     <a class="skip" href="#main">{t("انتقل للمحتوى", "Skip to content")}</a>
     <aside class="side" id="menu"><a class="logo" href="/app"><img src="/assets/icon.svg" alt="" width="34" height="34" /><span>{s.tenantName}</span></a><nav aria-label={t("القائمة", "Menu")}>{items.map(Item)}</nav>
       <div class="me"><a href="/app/account"><b>{s.userName}</b><small>{t(...roleName[s.role!])}</small></a><a href={`?lang=${lang === "ar" ? "en" : "ar"}`}>{lang === "ar" ? "English" : "عربي"}</a><F c={c} action="/logout"><button class="link">{t("خروج", "Log out")}</button></F></div></aside>

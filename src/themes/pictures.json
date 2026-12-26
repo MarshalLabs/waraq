@@ -1,0 +1,486 @@
+{
+"bunn/c3": [
+405,
+385
+],
+"bunn/hero": [
+2000,
+1250
+],
+"dahab/amber": [
+656,
+1000
+],
+"dahab/chain": [
+1000,
+644
+],
+"dahab/cross": [
+1000,
+823
+],
+"dahab/drop": [
+579,
+1000
+],
+"dahab/emerald": [
+645,
+1000
+],
+"dahab/garnet": [
+583,
+1000
+],
+"dahab/green": [
+667,
+1000
+],
+"dahab/hearts": [
+1000,
+681
+],
+"dahab/hoops": [
+711,
+1000
+],
+"dahab/locket": [
+491,
+1000
+],
+"dahab/locket-2": [
+456,
+1000
+],
+"dahab/pearls": [
+612,
+1000
+],
+"dahab/woven": [
+1000,
+684
+],
+"haraka/blue": [
+1200,
+542
+],
+"haraka/blue-2": [
+1200,
+434
+],
+"haraka/blue-3": [
+1200,
+426
+],
+"haraka/blue-4": [
+1200,
+1142
+],
+"haraka/blue-5": [
+1200,
+522
+],
+"haraka/blue-6": [
+1200,
+425
+],
+"haraka/denim": [
+1200,
+705
+],
+"haraka/denim-2": [
+1200,
+723
+],
+"haraka/denim-3": [
+1200,
+785
+],
+"haraka/denim-4": [
+1200,
+722
+],
+"haraka/denim-5": [
+895,
+1200
+],
+"haraka/green": [
+1200,
+630
+],
+"haraka/green-2": [
+1200,
+609
+],
+"haraka/green-3": [
+957,
+1200
+],
+"haraka/green-4": [
+1200,
+609
+],
+"haraka/olive": [
+1200,
+665
+],
+"haraka/olive-2": [
+1200,
+605
+],
+"haraka/olive-3": [
+1200,
+669
+],
+"haraka/olive-4": [
+981,
+1200
+],
+"haraka/orange": [
+1200,
+574
+],
+"haraka/orange-2": [
+1200,
+418
+],
+"haraka/orange-3": [
+1200,
+435
+],
+"haraka/orange-4": [
+1200,
+565
+],
+"haraka/orange-5": [
+1200,
+415
+],
+"haraka/orange-6": [
+1200,
+1188
+],
+"haraka/red": [
+1200,
+716
+],
+"haraka/red-2": [
+1200,
+618
+],
+"haraka/red-3": [
+1200,
+448
+],
+"haraka/red-4": [
+1200,
+463
+],
+"haraka/red-5": [
+1200,
+531
+],
+"haraka/volt": [
+1200,
+760
+],
+"haraka/volt-2": [
+1200,
+433
+],
+"haraka/volt-3": [
+1200,
+653
+],
+"haraka/volt-4": [
+1200,
+465
+],
+"haraka/volt-5": [
+1200,
+556
+],
+"haraka/white": [
+1200,
+618
+],
+"haraka/white-2": [
+1200,
+441
+],
+"haraka/white-3": [
+1200,
+440
+],
+"haraka/white-4": [
+1200,
+604
+],
+"haraka/white-5": [
+1200,
+458
+],
+"haraka/white-6": [
+1200,
+1189
+],
+"jumla/blueglove": [
+800,
+1000
+],
+"jumla/box1": [
+900,
+1000
+],
+"jumla/box3": [
+891,
+1000
+],
+"jumla/cart": [
+855,
+865
+],
+"jumla/dome": [
+1000,
+630
+],
+"jumla/dots": [
+1000,
+976
+],
+"jumla/envelope": [
+898,
+1000
+],
+"jumla/gloves": [
+1000,
+977
+],
+"jumla/hammer": [
+818,
+1000
+],
+"jumla/lid": [
+999,
+996
+],
+"jumla/mallet": [
+1000,
+647
+],
+"jumla/punches": [
+951,
+1000
+],
+"jumla/rack": [
+803,
+1000
+],
+"jumla/rubber": [
+800,
+1000
+],
+"jumla/spoon": [
+1000,
+947
+],
+"jumla/stretch": [
+1000,
+299
+],
+"jumla/tape": [
+1000,
+953
+],
+"jumla/totes": [
+1000,
+551
+],
+"khudra/beans": [
+1000,
+1000
+],
+"khudra/carrots": [
+1000,
+749
+],
+"khudra/cauliflower": [
+1000,
+738
+],
+"khudra/chickpeas": [
+1000,
+1000
+],
+"khudra/cookies": [
+1000,
+821
+],
+"khudra/coriander": [
+1000,
+824
+],
+"khudra/lentils": [
+1000,
+1000
+],
+"khudra/mango": [
+1000,
+776
+],
+"khudra/mung": [
+1000,
+1000
+],
+"khudra/mushrooms": [
+1000,
+479
+],
+"khudra/onions": [
+1000,
+532
+],
+"khudra/paprika": [
+1000,
+1000
+],
+"khudra/pepper": [
+1000,
+798
+],
+"khudra/peppers": [
+1000,
+736
+],
+"khudra/pineapple": [
+1000,
+732
+],
+"khudra/potatoes": [
+1000,
+592
+],
+"khudra/rice": [
+1000,
+1000
+],
+"khudra/saffron": [
+1000,
+693
+],
+"khudra/strawberry": [
+1000,
+547
+],
+"khudra/tea": [
+989,
+1000
+],
+"khudra/tiramisu": [
+1000,
+854
+],
+"khudra/watermelon": [
+1000,
+686
+],
+"oud/anbar": [
+2000,
+1130
+],
+"oud/anbar-cut": [
+679,
+1116
+],
+"oud/anbar-tall": [
+1000,
+1400
+],
+"oud/nada": [
+2000,
+1130
+],
+"oud/nada-cut": [
+648,
+1200
+],
+"oud/nada-tall": [
+1000,
+1400
+],
+"oud/oud": [
+2000,
+1130
+],
+"oud/oud-cut": [
+674,
+1198
+],
+"oud/oud-tall": [
+1000,
+1400
+],
+"oud/ward": [
+2000,
+1130
+],
+"oud/ward-cut": [
+735,
+1048
+],
+"oud/ward-tall": [
+1000,
+1400
+],
+"rukn/room": [
+2000,
+1125
+],
+"rukn/shell": [
+584,
+591
+],
+"rukn/sofa": [
+655,
+315
+],
+"rukn/swivel": [
+575,
+612
+],
+"waraq/b1": [
+600,
+900
+],
+"waraq/b2": [
+600,
+900
+],
+"waraq/b3": [
+600,
+900
+],
+"waraq/b4": [
+600,
+900
+],
+"waraq/b5": [
+600,
+900
+],
+"waraq/b6": [
+600,
+900
+],
+"waraq/b7": [
+600,
+900
+],
+"waraq/b8": [
+600,
+900
+],
+"waraq/hero": [
+2000,
+1200
+]
+}

@@ -85,23 +85,25 @@ export const db = <R,>(c: C, fn: (db: Db) => Promise<R>) => { const s = c.get("s
 export const cash = (c: C, v: number, full = false) => money(v, c.get("session").currency, c.get("lang"), full);
 
 export const pick = (lang: Lang, row: any, field: string): string => (lang === "en" && row[field + "_en"]) || row[field + "_ar"] || "";
+/** An uploaded picture, or one that ships with a sample shop. Anything else gets the neutral placeholder. */
 export function imageUrl(ref: string | null | undefined, base: string, w = 0): string {
-  if (ref && /^[0-9a-f-]{36}$/.test(ref)) return `${base}/media/${ref}${w && w <= 480 ? "?s=1" : ""}`;
-  const m = /^art:([a-z]+):(\d+)$/.exec(ref ?? "");
-  return m ? `/assets/art/${m[1]}-${m[2]}.svg` : "/assets/art/box-7.svg";
+  const small = w > 0 && w <= 480;
+  if (ref && /^[0-9a-f-]{36}$/.test(ref)) return `${base}/media/${ref}${small ? "?s=1" : ""}`;
+  const m = /^demo:([a-z]+\/[a-z0-9-]+)$/.exec(ref ?? "");
+  return m ? `/assets/demo/${m[1]}${small ? "-s" : ""}.webp` : "/assets/empty.svg";
 }
 /** Opens WhatsApp with the message ready. The person still presses send. Empty when the number can't have WhatsApp. */
 export function whatsapp(phone: string, country: string, text: string): string {
   try { const p = parsePhone(phone, country); return /^\+962[2356]/.test(p) ? "" : `https://wa.me/${p.slice(1)}?text=${encodeURIComponent(text)}`; } catch { return ""; }
 }
-export function Html(p: { lang: Lang; title: string; css: string[]; js?: string; body?: string; attrs?: Record<string, string>; head?: Child; children?: Child }) {
+export function Html(p: { lang: Lang; title: string; css: string[]; js?: string[]; style?: string; nonce?: string; bar?: string; body?: string; attrs?: Record<string, string>; head?: Child; children?: Child }) {
   return (<>{hon("<!DOCTYPE html>")}<html lang={p.lang} dir={p.lang === "ar" ? "rtl" : "ltr"}>
     <head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>{p.title}</title>
-      {p.css.map((h) => <link rel="stylesheet" href={h} />)}<link rel="icon" href="/assets/icon.svg" />{p.head}
-      {p.js && <script src={p.js} defer></script>}</head>
+      {p.css.map((h) => <link rel="stylesheet" href={h} />)}<link rel="icon" href="/assets/icon.svg" />{p.bar && <meta name="theme-color" content={p.bar} />}{p.head}
+      {p.style && <style nonce={p.nonce}>{hon(p.style)}</style>}{p.js?.map((j) => <script src={j} type="module"></script>)}</head>
     <body class={p.body} {...p.attrs}>{p.children}</body></html></>);
 }
 import { raw } from "hono/html";
-const hon = raw; // only ever used for the fixed doctype line above
+const hon = raw; // only for the fixed doctype line above, and for style rules made of checked numbers and colours (see vars in themes/kit.tsx)
 export const fmtDate = (d: Date | string, lang: Lang, time = false) =>
   new Date(d).toLocaleString(lang === "ar" ? "ar-JO-u-nu-latn" : "en-GB", { timeZone: "Asia/Amman", day: "numeric", month: "short", year: "numeric", ...(time ? { hour: "numeric", minute: "2-digit" } : {}) });

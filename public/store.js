@@ -1,30 +1,75 @@
 // Small helpers. The shop works without this file; it only makes things quicker.
-const fmt = (el, v) => { const d = +el.dataset.dec, b = 10 ** d; let f = String(v % b).padStart(d, "0").replace(/0+$/, ""); if (f.length === 1) f += "0"; return el.dataset.cur.replace("{}", Math.floor(v / b).toLocaleString("en-US") + (f ? "." + f : "")); };
+const ar = document.documentElement.lang === "ar", $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const base = /^\/s\/[^/]+/.exec(location.pathname)?.[0] ?? "";
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const fmt = (e, v) => { const d = +e.dataset.dec, b = 10 ** d; let f = String(v % b).padStart(d, "0").replace(/0+$/, ""); if (f.length === 1) f += "0"; return e.dataset.cur.replace("{}", Math.floor(v / b).toLocaleString("en-US") + (f ? "." + f : "")); };
 const tax = (v, bp) => v + Math.round(v * bp / 10000);
-for (const f of document.querySelectorAll("form[data-ajax]")) f.addEventListener("submit", async (e) => {
+const offline = ar ? "تعذّر الاتصال. تأكد من الإنترنت وجرّب مرة ثانية." : "No connection. Check your internet and try again.";
+const post = async (url, body, stay) => { const r = await fetch(url, { method: "POST", body, headers: { "x-fetch": "1", ...(stay ? { "x-stay": "1" } : {}) } }), j = await r.json(); if (!r.ok) throw Object.assign(new Error(j.error), { said: true }); return j; };
+
+/** The basket changed: every counter on the page follows, and a template may listen for "basket". */
+function basket(s) {
+  for (const b of $$("[data-count]")) { b.textContent = s.count; b.hidden = !s.count; }
+  document.dispatchEvent(new CustomEvent("basket", { detail: s }));
+}
+let gone;
+function toast(s, v) {
+  $(".toast")?.remove(); clearTimeout(gone);
+  const l = s.lines.find((x) => x.v === v), t = el("div", "toast"), i = el("img"), w = el("div"), a = el("a", "btn", ar ? "شوف السلة" : "See cart"); t.setAttribute("role", "status");
+  i.src = l.img; i.alt = ""; w.append(el("strong", "", ar ? "صارت بالسلة" : "It is in the cart"), el("span", "", `${l.name} × ${l.qty}`)); a.href = `${base}/cart`;
+  const x = el("button", "", "×"); x.type = "button"; x.setAttribute("aria-label", ar ? "سكّر" : "Close"); x.onclick = () => t.remove();
+  t.append(i, w, a, x); document.body.append(t); gone = setTimeout(() => t.matches(":hover,:focus-within") || t.remove(), 6000);
+}
+for (const f of $$("form[data-ajax]")) f.addEventListener("submit", async (e) => {
   e.preventDefault(); if (f.dataset.busy) return; f.dataset.busy = 1;
-  const err = f.querySelector(".err"), btn = e.submitter, body = new URLSearchParams(new FormData(f)); if (btn?.name) body.set(btn.name, btn.value);
+  const err = $(".err", f), btn = e.submitter, body = new URLSearchParams(new FormData(f)); if (btn?.name) body.set(btn.name, btn.value);
   err.hidden = true; btn?.setAttribute("aria-busy", "true");
+  const stay = "stay" in f.dataset && btn?.name !== "now";
   try {
-    const r = await fetch(f.action, { method: "POST", body, headers: { "x-fetch": "1" } }), j = await r.json();
-    if (r.ok) { if (new URL(j.to, location).pathname === location.pathname) location.reload(); else location.href = j.to; return; }
-    err.textContent = j.error;
-  } catch { err.textContent = document.documentElement.lang === "ar" ? "تعذّر الاتصال. تأكد من الإنترنت وجرّب مرة ثانية." : "No connection. Check your internet and try again."; }
-  err.hidden = false; err.scrollIntoView({ block: "center" }); delete f.dataset.busy; btn?.removeAttribute("aria-busy");
+    const j = await post(f.action, body, stay);
+    if (!j.to) { basket(j); if (!("quiet" in f.dataset)) toast(j, body.get("variant")); }
+    else if (new URL(j.to, location).pathname === location.pathname) return location.reload(); else return void (location.href = j.to);
+  } catch (x) { err.textContent = x.said ? x.message : offline; err.hidden = false; err.scrollIntoView({ block: "nearest" }); }
+  delete f.dataset.busy; btn?.removeAttribute("aria-busy");
 });
-document.querySelectorAll("[data-submit]").forEach((s) => s.addEventListener("change", () => s.form.submit()));
-document.querySelectorAll("form[data-auto] input").forEach((i) => i.addEventListener("change", () => i.form.submit()));
-document.querySelectorAll(".opts input").forEach((i) => i.addEventListener("change", () => {
-  const p = document.querySelector("[data-price].price"); p.querySelector("b").textContent = i.dataset.price;
-  let s = p.querySelector("s"); if (i.dataset.old) { s ??= p.appendChild(document.createElement("s")); s.textContent = i.dataset.old; } else s?.remove();
+// Plus and minus around a quantity. The number can always be typed as well.
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-step]"); if (!b) return;
+  const i = $("input", b.closest(".stepper")), v = Math.max(+i.min, Math.min(+i.max, (+i.value || 0) + +b.dataset.step));
+  if (v !== +i.value) { i.value = v; i.dispatchEvent(new Event("change", { bubbles: true })); }
+});
+/** Quantities that go straight to the basket: <input data-set="variant id">. */
+const wait = {};
+document.addEventListener("change", (e) => {
+  const v = e.target.dataset?.set; if (!v) return;
+  clearTimeout(wait[v]);
+  wait[v] = setTimeout(async () => {
+    try { const s = await post(`${base}/cart/set`, new URLSearchParams({ variant: v, qty: e.target.value || 0 })); if (s.short !== undefined) { for (const i of $$(`[data-set="${v}"]`)) i.value = s.short; say(ar ? `المتوفر ${s.short} بس.` : `Only ${s.short} available.`); } basket(s); }
+    catch (x) { say(x.said ? x.message : offline); }
+  }, 250);
+});
+export function say(text) { $(".toast")?.remove(); clearTimeout(gone); const t = el("div", "toast say", text); t.setAttribute("role", "alert"); document.body.append(t); gone = setTimeout(() => t.remove(), 5000); }
+$$("[data-submit]").forEach((s) => s.addEventListener("change", () => s.form.submit()));
+$$("form[data-auto] input").forEach((i) => i.addEventListener("change", () => i.form.submit()));
+$$(".opts input").forEach((i) => i.addEventListener("change", () => {
+  for (const p of $$("[data-price].price")) { $("b", p).textContent = i.dataset.price; let s = $("s", p); if (i.dataset.old) { s ??= p.appendChild(document.createElement("s")); s.textContent = i.dataset.old; } else s?.remove(); }
 }));
-const shipFor = (sub) => { const z = document.querySelector("[name=zone]:checked"); return !z ? 0 : z.dataset.free !== "" && sub >= +z.dataset.free ? 0 : +z.dataset.fee; };
-const side = document.querySelector(".summary");
-if (side) document.querySelectorAll("[name=zone]").forEach((z) => z.addEventListener("change", () => {
+const shipFor = (sub) => { const z = $("[name=zone]:checked"); return !z ? 0 : z.dataset.free !== "" && sub >= +z.dataset.free ? 0 : +z.dataset.fee; };
+const side = $(".summary");
+if (side) $$("[name=zone]").forEach((z) => z.addEventListener("change", () => {
   const sub = +side.dataset.sub, ship = shipFor(sub), total = tax(sub + ship, +side.dataset.bp);
-  side.querySelector("[data-ship]").textContent = ship ? fmt(side, ship) : document.documentElement.lang === "ar" ? "مجاني" : "Free";
-  const t = side.querySelector("[data-tax]"); if (t) t.textContent = fmt(side, total - sub - ship);
-  document.querySelectorAll("[data-total]").forEach((e) => (e.textContent = fmt(side, total)));
+  $("[data-ship]", side).textContent = ship ? fmt(side, ship) : ar ? "مجاني" : "Free";
+  const t = $("[data-tax]", side); if (t) t.textContent = fmt(side, total - sub - ship);
+  $$("[data-total]").forEach((e) => (e.textContent = fmt(side, total)));
 }));
-const sum = document.querySelector("[data-sum]");
-if (sum) { const b = sum.closest("button"), run = () => { let v = 0; document.querySelectorAll("[data-amount]:checked").forEach((i) => (v += +i.dataset.amount)); sum.textContent = fmt(b, tax(v + shipFor(v), +b.dataset.bp)); }; document.querySelectorAll(".funnelform input").forEach((i) => i.addEventListener("change", run)); run(); }
+const sum = $("[data-sum]");
+if (sum) { const b = sum.closest("[data-cur]"), run = () => { let v = 0; $$("[data-amount]:checked").forEach((i) => (v += +i.dataset.amount)); const total = fmt(b, tax(v + shipFor(v), +b.dataset.bp)); $$("[data-sum]").forEach((e) => (e.textContent = total)); }; $$(".funnelform input").forEach((i) => i.addEventListener("change", run)); run(); }
+// Close the phone menu with Escape, and after choosing a link inside the same page.
+const menu = $(".menu"); if (menu) { menu.addEventListener("toggle", () => document.documentElement.classList.toggle("locked", menu.open)); document.addEventListener("keydown", (e) => e.key === "Escape" && menu.removeAttribute("open")); }
+// Product pictures: tap a small one and it takes the big place.
+const big = $(".big");
+if (big) $$("[data-show]").forEach((b, i, all) => b.addEventListener("click", () => {
+  const s = $("img", b); big.srcset = s.srcset; big.src = s.src; big.classList.toggle("flat", i > 0); all.forEach((o) => o.setAttribute("aria-pressed", o === b));
+}));
+/** One of several: a row of choices (radio buttons) shows the matching part. [data-pick=name] and [data-for=name]. */
+for (const g of $$("[data-pick]")) { const parts = $$(`[data-for="${g.dataset.pick}"] > *`), run = () => { const at = $$("input", g).findIndex((i) => i.checked); parts.forEach((p, i) => p.classList.toggle("on", i === at)); }; g.addEventListener("change", run); run(); }

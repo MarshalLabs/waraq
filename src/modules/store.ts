@@ -11,11 +11,11 @@ import { CHART } from "./accounting.ts";
 import { starterHome, theme } from "../themes/index.ts";
 
 const s = (n: number) => z.string().max(n).default("");
-const image = z.string().regex(/^(art:[a-z]+:\d{1,2}|[0-9a-f-]{36})$/).optional();
+const image = z.string().regex(/^(demo:[a-z]+\/[a-z0-9-]{1,40}|[0-9a-f-]{36})$/).optional();
 const titles = { title_ar: s(120), title_en: s(120) };
 /** Sections are data, never HTML. A shop (or a stolen shop account) cannot put a script on a page. */
 const sectionSchema = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("hero"), ...titles, text_ar: s(300), text_en: s(300), button_ar: s(40), button_en: s(40), image }),
+  z.object({ type: z.literal("hero"), ...titles, text_ar: s(300), text_en: s(300), button_ar: s(40), button_en: s(40), image, spots: z.array(z.object({ slug: s(90), x: z.coerce.number().min(0).max(100), y: z.coerce.number().min(0).max(100) })).max(10).optional() }),
   z.object({ type: z.literal("products"), ...titles, source: z.enum(["featured", "new", "all"]), count: z.coerce.number().int().min(2).max(24) }),
   z.object({ type: z.literal("categories"), ...titles }),
   z.object({ type: z.literal("story"), ...titles, text_ar: s(2000), text_en: s(2000), image }),
@@ -33,11 +33,10 @@ export function parseSections(json: string): Section[] {
 
 /** Categories to start with, by what the business sells. Buyers see one only after it has a product. */
 const STARTER: Record<string, [string, string][]> = {
-  khayt: [["نسائي", "Women"], ["رجالي", "Men"], ["أطفال", "Kids"]], waraq: [["كتب", "Books"], ["قرطاسية", "Stationery"], ["هدايا", "Gifts"]],
+  waraq: [["كتب", "Books"], ["قرطاسية", "Stationery"], ["هدايا", "Gifts"]],
   oud: [["عطور", "Perfumes"], ["بخور وعود", "Incense and oud"], ["أطقم هدايا", "Gift sets"]], rukn: [["غرف جلوس", "Living rooms"], ["غرف نوم", "Bedrooms"], ["ديكور", "Decor"]],
-  nabd: [["هواتف", "Phones"], ["سماعات", "Headphones"], ["إكسسوارات", "Accessories"]], zahr: [["عناية بالبشرة", "Skin care"], ["مكياج", "Make-up"], ["عناية بالشعر", "Hair care"]],
   bunn: [["قهوة", "Coffee"], ["أدوات التحضير", "Brewing tools"], ["هدايا", "Gifts"]], khudra: [["عسل وزيوت", "Honey and oils"], ["أعشاب وبهارات", "Herbs and spices"], ["تمور ومكسرات", "Dates and nuts"]],
-  laab: [["ألعاب تعليمية", "Learning toys"], ["ألعاب جماعية", "Group games"], ["مستلزمات أطفال", "Kids' supplies"]], haraka: [["أحذية", "Shoes"], ["ملابس رياضية", "Sportswear"], ["معدات", "Equipment"]],
+  haraka: [["أحذية", "Shoes"], ["ملابس رياضية", "Sportswear"], ["معدات", "Equipment"]],
   dahab: [["خواتم", "Rings"], ["أساور وسلاسل", "Bracelets and chains"], ["ساعات", "Watches"]], jumla: [["عدد يدوية", "Hand tools"], ["عدد كهربائية", "Power tools"], ["مستهلكات", "Supplies"]],
 };
 /** First-time setup of a new business: chart of accounts, main store room, home page, delivery areas. */

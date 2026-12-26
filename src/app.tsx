@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { config } from "./config.ts";
@@ -27,10 +28,11 @@ function getPath(req: Request): string {
 export const app = new Hono<Env>({ getPath });
 
 app.use(async (c, next) => {
+  c.set("nonce", randomBytes(16).toString("base64url"));
   await next();
   const isShop = c.req.path.startsWith("/s/") || c.get("store"), frame = c.get("preview") ? `'self' ${config.origin}` : "'none'";
   c.header("Content-Security-Policy", [
-    "default-src 'none'", "script-src 'self'", "style-src 'self'", "font-src 'self'", "img-src 'self' data:", "connect-src 'self'", "form-action 'self'", "base-uri 'none'",
+    "default-src 'none'", "script-src 'self'", `style-src 'self' 'nonce-${c.get("nonce")}'`, "font-src 'self'", "img-src 'self' data:", "connect-src 'self'", "form-action 'self'", "base-uri 'none'",
     `frame-src ${isShop ? "'none'" : `'self'${config.storeDomain ? ` ${config.prod ? "https" : "http"}://*.${config.storeDomain}${config.prod ? "" : ":*"}` : ""}`}`, `frame-ancestors ${frame}`,
   ].join("; "));
   c.header("X-Content-Type-Options", "nosniff");

@@ -2,26 +2,25 @@ import { Hono } from "hono";
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
-import { art } from "../themes/art.ts";
 
 const FONT_DIR = new URL("../../node_modules/@fontsource/", import.meta.url), PUBLIC = new URL("../../public/", import.meta.url);
 const TYPES: Record<string, string> = { css: "text/css; charset=utf-8", js: "text/javascript; charset=utf-8", svg: "image/svg+xml" };
-const files = new Map(readdirSync(PUBLIC).map((n) => { const b = readFileSync(new URL(n, PUBLIC)); return [n, { b, v: createHash("sha256").update(b).digest("hex").slice(0, 10) }]; }));
+const files = new Map(readdirSync(PUBLIC).filter((n) => /\.\w+$/.test(n)).map((n) => { const b = readFileSync(new URL(n, PUBLIC)); return [n, { b, v: createHash("sha256").update(b).digest("hex").slice(0, 10) }]; }));
 /** Address with a content version, so browsers keep files forever and still get new ones at once. */
 export const asset = (name: string) => `/assets/${name}?v=${files.get(name)?.v ?? 0}`;
 export const fontHref = (family: string) => `/assets/fonts/${family.toLowerCase().replace(/ /g, "-")}.css`;
 
 const FOREVER = "public, max-age=31536000, immutable";
 export const assets = new Hono();
-assets.get("/art/:file{(wide-)?[a-z]+-[0-9]+\\.svg}", (c) => {
-  const file = c.req.param("file"), wide = file.startsWith("wide-"), [name, seed] = file.replace("wide-", "").replace(".svg", "").split("-"), svg = art(name, Number(seed.slice(0, 3)), wide);
-  return svg ? c.body(svg, 200, { "Content-Type": "image/svg+xml", "Cache-Control": FOREVER }) : c.notFound();
+assets.get("/demo/:shop{[a-z]+}/:file{[a-z0-9-]+\\.webp}", async (c) => {
+  const b = await readFile(new URL(`demo/${c.req.param("shop")}/${c.req.param("file")}`, PUBLIC)).catch(() => null);
+  return b ? c.body(new Uint8Array(b), 200, { "Content-Type": "image/webp", "Cache-Control": "public, max-age=604800" }) : c.notFound();
 });
 assets.get("/fonts/:file{[a-z0-9-]+\\.css}", async (c) => {
   const f = c.req.param("file").replace(".css", ""), dir = new URL(`${f}/`, FONT_DIR);
   if (!existsSync(dir)) return c.notFound();
   let css = "";
-  for (const w of [400, 500, 600, 700, 800]) {
+  for (const w of [300, 400, 500, 600, 700, 800, 900]) {
     const u = new URL(`${w}.css`, dir); if (!existsSync(u)) continue;
     css += (await readFile(u, "utf8")).replace(/\/\*[\s\S]*?\*\//g, "").split("@font-face").filter((b) => /-(arabic|latin)-\d/.test(b)).map((b) => "@font-face" + b).join("").replace(/url\(\.\/files\//g, `url(/assets/fonts/${f}/`);
   }

@@ -3,6 +3,7 @@ import { token } from "../core/crypto.ts";
 import { UserError } from "../core/util.ts";
 import { post, type Line } from "./accounting.ts";
 import { earn, undo } from "./credit.ts";
+import { unitPrice } from "./catalog.ts";
 import { defaultLocation, next, putIn, release, reserve, takeOut } from "./inventory.ts";
 
 export type Status = "new" | "confirmed" | "shipped" | "delivered" | "cancelled" | "refused" | "returned";
@@ -47,13 +48,13 @@ export async function placeOrder(db: Db, o: NewOrder): Promise<{ id: string; num
   if (!o.items.length || o.items.length > 60) throw new UserError("السلة فارغة.", "The cart is empty.");
   const set = (await db.one("select tax_bp, tax_inclusive from settings"))!;
   const vs = await db.all(
-    `select v.id, v.price, v.sku, v.title, v.active, p.status, p.name_ar from variants v join products p on p.tenant_id = v.tenant_id and p.id = v.product_id
+    `select v.id, v.price, v.sku, v.title, v.active, p.status, p.name_ar, p.breaks from variants v join products p on p.tenant_id = v.tenant_id and p.id = v.product_id
       where v.id = any($1::uuid[])`, [o.items.map((i) => i.variant_id)]);
   const lines = o.items.map((i) => {
     const v = vs.find((x) => x.id === i.variant_id);
     if (!v || !v.active || v.status !== "active") throw new UserError("أحد المنتجات لم يعد متاحًا.", "One of the products is no longer available.", 409);
     if (!Number.isInteger(i.qty) || i.qty < 1 || i.qty > 999) throw new UserError("الكمية غير صحيحة.", "The quantity is not valid.");
-    const total = i.total ?? (i.price ?? v.price) * i.qty;
+    const total = i.total ?? (i.price ?? unitPrice(v.price, v.breaks, i.qty)) * i.qty;
     return { variant_id: v.id, qty: i.qty, price: Math.round(total / i.qty), total, name: v.name_ar + (v.title ? ` (${v.title})` : ""), sku: v.sku, kind: i.kind ?? "main" };
   });
   const subtotal = lines.reduce((s, l) => s + l.total, 0);

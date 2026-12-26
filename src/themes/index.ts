@@ -1,5 +1,7 @@
+import { HOMES } from "./samples.ts";
+
 export type Section =
-  | { type: "hero"; title_ar: string; title_en: string; text_ar: string; text_en: string; button_ar: string; button_en: string; image?: string }
+  | { type: "hero"; title_ar: string; title_en: string; text_ar: string; text_en: string; button_ar: string; button_en: string; image?: string; spots?: { slug: string; x: number; y: number }[] }
   | { type: "products"; title_ar: string; title_en: string; source: "featured" | "new" | "all"; count: number }
   | { type: "categories"; title_ar: string; title_en: string }
   | { type: "story"; title_ar: string; title_en: string; text_ar: string; text_en: string; image?: string }
@@ -8,61 +10,50 @@ export type Section =
   | { type: "faq"; title_ar: string; title_en: string; items_ar: string; items_en: string }
   | { type: "contact"; title_ar: string; title_en: string };
 export const SECTION_NAMES: Record<Section["type"], [string, string]> = {
-  hero: ["واجهة كبيرة", "Main banner"], products: ["منتجات", "Products"], categories: ["الأقسام", "Categories"], story: ["قصتك مع صورة", "Story with a picture"],
-  promises: ["ليش تشتري منا", "Why buy from us"], banner: ["شريط ملوّن", "Color strip"], faq: ["أسئلة شائعة", "Questions and answers"], contact: ["تواصل معنا", "Contact"],
+  hero: ["الافتتاحية", "Opening"], products: ["منتجات", "Products"], categories: ["الأقسام", "Categories"], story: ["قصتك مع صورة", "Story with a picture"],
+  promises: ["شو بتضمن للزبون", "What you promise"], banner: ["دعوة للتواصل", "Invitation to talk"], faq: ["أسئلة الزبائن", "Buyers' questions"], contact: ["تواصل معنا", "Contact"],
 };
+/** The facts a template can show about a product. The product form asks for them; a missing one simply does not appear. */
+export type SpecField = { key: string; ar: string; en: string; hint?: [string, string]; kind?: "number" | "long" };
 export interface Theme {
-  id: string; name: [string, string]; fits: [string, string]; art: string; seed: number;
-  head: "plain" | "center" | "bar"; hero: "split" | "full" | "stack" | "frame" | "tilt" | "list"; card: "clean" | "boxed" | "overlay" | "round" | "row";
-  display: string; body: string; weight: number; radius: number;
-  bg: string; ink: string; soft: string; accent: string; on: string; heroBg: string; heroInk: string;
-  hero_ar: [string, string]; hero_en: [string, string];
+  id: string; name: [string, string]; fits: [string, string]; idea: [string, string];
+  /** [display, body] font families, the browser colour, and the button colour a shop can replace. */
+  fonts: [string, string]; bar: string; accent: string; on: string; js?: boolean; specs: SpecField[];
+  /** What the pictures should be: a product with no background, or a photo that fills its space. */
+  photo: "cut" | "full";
 }
+const n = (key: string, ar: string, en: string, hint?: [string, string]): SpecField => ({ key, ar, en, hint, kind: "number" }), s = (key: string, ar: string, en: string, hint?: [string, string]): SpecField => ({ key, ar, en, hint });
 export const THEMES: Theme[] = [
-  { id: "khayt", name: ["خيط", "Khayt"], fits: ["ملابس وأزياء", "Clothing"], art: "dress", seed: 2, head: "center", hero: "split", card: "clean", display: "Tajawal", body: "Tajawal", weight: 800, radius: 0,
-    bg: "#ffffff", ink: "#161616", soft: "#f4f2f0", accent: "#161616", on: "#ffffff", heroBg: "#ecc0c6", heroInk: "#3c0f1b", hero_ar: ["قطع بتلبسها كل يوم", "تشكيلة الموسم وصلت، بمقاسات كاملة."], hero_en: ["Pieces you wear every day", "The new season is here, in every size."] },
-  { id: "waraq", name: ["ورق", "Waraq"], fits: ["كتب وقرطاسية", "Books and stationery"], art: "book", seed: 0, head: "plain", hero: "frame", card: "boxed", display: "Baloo Bhaijaan 2", body: "Almarai", weight: 800, radius: 14,
-    bg: "#fffdf8", ink: "#2b2140", soft: "#fdeecb", accent: "#c8421f", on: "#ffffff", heroBg: "#ffd166", heroInk: "#2b2140", hero_ar: ["كتاب اليوم، حكاية العمر", "كتب عربية للأطفال، مختارة حسب العمر."], hero_en: ["Tonight's book, a lifelong story", "Arabic children's books, chosen by age."] },
-  { id: "oud", name: ["عود", "Oud"], fits: ["عطور وبخور", "Perfume"], art: "bottle", seed: 7, head: "center", hero: "full", card: "overlay", display: "El Messiri", body: "Tajawal", weight: 600, radius: 2,
-    bg: "#17110d", ink: "#f5ebdc", soft: "#261c15", accent: "#d8a657", on: "#17110d", heroBg: "#17110d", heroInk: "#f5ebdc", hero_ar: ["رائحة بتسبقك", "عطور مركّزة، نرشّحها حسب ذوقك."], hero_en: ["A scent that arrives first", "Concentrated perfumes, matched to your taste."] },
-  { id: "rukn", name: ["ركن", "Rukn"], fits: ["أثاث وديكور", "Furniture and home"], art: "chair", seed: 4, head: "plain", hero: "stack", card: "clean", display: "Readex Pro", body: "Readex Pro", weight: 500, radius: 6,
-    bg: "#f5f3ec", ink: "#26291f", soft: "#e6e2d3", accent: "#56652f", on: "#ffffff", heroBg: "#c9cba8", heroInk: "#26291f", hero_ar: ["ركن واحد بغيّر البيت", "قطع خشب وقماش، بتعيش سنين."], hero_en: ["One corner changes the home", "Wood and fabric pieces made to last."] },
-  { id: "nabd", name: ["نبض", "Nabd"], fits: ["إلكترونيات", "Electronics"], art: "headphones", seed: 3, head: "bar", hero: "tilt", card: "boxed", display: "Alexandria", body: "IBM Plex Sans Arabic", weight: 700, radius: 10,
-    bg: "#ffffff", ink: "#10162f", soft: "#eef0fa", accent: "#3446d8", on: "#ffffff", heroBg: "#3446d8", heroInk: "#ffffff", hero_ar: ["صوت نقي، بدون أسلاك", "أجهزة أصلية وكفالة مكتوبة."], hero_en: ["Clear sound, no wires", "Original devices with a written warranty."] },
-  { id: "zahr", name: ["زهر", "Zahr"], fits: ["تجميل وعناية", "Beauty and care"], art: "jar", seed: 2, head: "center", hero: "split", card: "round", display: "Markazi Text", body: "Almarai", weight: 600, radius: 26,
-    bg: "#fff8f6", ink: "#47202c", soft: "#fbe3e1", accent: "#b03257", on: "#ffffff", heroBg: "#f7c6c9", heroInk: "#47202c", hero_ar: ["عناية بسيطة، كل يوم", "مكونات واضحة على كل علبة."], hero_en: ["Simple care, every day", "Clear ingredients on every jar."] },
-  { id: "bunn", name: ["بُنّ", "Bunn"], fits: ["قهوة ومحامص", "Coffee and roasters"], art: "cup", seed: 6, head: "bar", hero: "full", card: "boxed", display: "Changa", body: "Cairo", weight: 700, radius: 4,
-    bg: "#fbe9d0", ink: "#331a0b", soft: "#f3d3a6", accent: "#a8420c", on: "#ffffff", heroBg: "#a8420c", heroInk: "#fff3df", hero_ar: ["محمّصة هالأسبوع", "قهوة طازة، نطحنها يوم الطلب."], hero_en: ["Roasted this week", "Fresh coffee, ground on the day you order."] },
-  { id: "khudra", name: ["خضرة", "Khudra"], fits: ["منتجات طبيعية وغذائية", "Natural food"], art: "bag", seed: 4, head: "plain", hero: "frame", card: "round", display: "Reem Kufi", body: "Cairo", weight: 600, radius: 18,
-    bg: "#f7faef", ink: "#1c3418", soft: "#e0edcb", accent: "#33691e", on: "#ffffff", heroBg: "#a9cf7a", heroInk: "#17300f", hero_ar: ["من الأرض لبيتك", "زيت وزعتر وعسل من المزرعة."], hero_en: ["From the land to your home", "Oil, thyme and honey from the farm."] },
-  { id: "laab", name: ["لعب", "Laab"], fits: ["ألعاب وأطفال", "Toys and kids"], art: "toy", seed: 5, head: "bar", hero: "tilt", card: "round", display: "Baloo Bhaijaan 2", body: "Baloo Bhaijaan 2", weight: 800, radius: 24,
-    bg: "#ffffff", ink: "#2c1a4d", soft: "#fff0c2", accent: "#d92b5a", on: "#ffffff", heroBg: "#22b8c9", heroInk: "#0f2436", hero_ar: ["يلا نلعب!", "ألعاب آمنة، مرتبة حسب العمر."], hero_en: ["Let's play!", "Safe toys, sorted by age."] },
-  { id: "haraka", name: ["حركة", "Haraka"], fits: ["رياضة وأحذية", "Sports and shoes"], art: "shoe", seed: 6, head: "plain", hero: "full", card: "overlay", display: "Alexandria", body: "Cairo", weight: 800, radius: 0,
-    bg: "#0f1113", ink: "#f4f5f2", soft: "#1d2124", accent: "#ff6a1a", on: "#0f1113", heroBg: "#ff6a1a", heroInk: "#0f1113", hero_ar: ["خطوة أسرع", "أحذية ولباس للتمرين والركض."], hero_en: ["One step faster", "Shoes and clothes for training and running."] },
-  { id: "dahab", name: ["دهب", "Dahab"], fits: ["مجوهرات وساعات", "Jewellery and watches"], art: "ring", seed: 1, head: "center", hero: "stack", card: "clean", display: "Amiri", body: "Tajawal", weight: 700, radius: 0,
-    bg: "#fbfaf6", ink: "#0f2f2c", soft: "#e8ece6", accent: "#0f4f49", on: "#ffffff", heroBg: "#0f3f3b", heroInk: "#f6e9c6", hero_ar: ["هدية بتضل", "ذهب وفضة بوزن وعيار مكتوبين."], hero_en: ["A gift that stays", "Gold and silver with written weight and purity."] },
-  { id: "jumla", name: ["جملة", "Jumla"], fits: ["جملة وعدد صناعية", "Wholesale and tools"], art: "drill", seed: 7, head: "bar", hero: "list", card: "row", display: "Cairo", body: "Cairo", weight: 800, radius: 3,
-    bg: "#ffffff", ink: "#1a1a1a", soft: "#f1f1ee", accent: "#1a1a1a", on: "#ffd400", heroBg: "#ffd400", heroInk: "#1a1a1a", hero_ar: ["عدّتك جاهزة اليوم", "أسعار واضحة وكميات متوفرة في المخزن."], hero_en: ["Your tools, ready today", "Clear prices and stock ready in the warehouse."] },
+  { id: "oud", name: ["عود", "Oud"], fits: ["عطور وبخور وعناية", "Perfume, incense and care"], idea: ["كل عطر مشهد كامل على الشاشة، والزبون بيختار حسب مزاجه.", "Each scent fills the whole screen, and buyers choose by mood."], fonts: ["Aref Ruqaa", "Markazi Text"], bar: "#1a0f0a", accent: "#f0dcc0", on: "#1a0f0a", js: true, photo: "cut",
+    specs: [s("mood", "المزاج", "Mood", ["كلمة وحدة: دافئ، منعش", "One word: warm, fresh"]), s("top", "أول ما ترشّه", "First impression"), s("heart", "بعد ساعة", "After an hour"), s("base", "آخر النهار", "At the end of the day"), s("lasts", "كم بيدوم", "How long it lasts")] },
+  { id: "rukn", name: ["ركن", "Rukn"], fits: ["أثاث وديكور", "Furniture and home"], idea: ["القطع مصفوفة بأحجامها الحقيقية جنب بعض، والزبون بيقيس إذا بتوسع عنده.", "Pieces stand side by side at their real size, and buyers check if one fits."], fonts: ["Readex Pro", "Readex Pro"], bar: "#efece6", accent: "#1d1d1b", on: "#ffffff", js: true, photo: "cut",
+    specs: [n("w", "العرض (سم)", "Width (cm)"), n("h", "الارتفاع (سم)", "Height (cm)"), n("d", "العمق (سم)", "Depth (cm)"), s("material", "المادة", "Material")] },
+  { id: "waraq", name: ["ورق", "Waraq"], fits: ["كتب وقرطاسية", "Books and stationery"], idea: ["رف كتب حقيقي: الزبون بيسحب الكتاب وبيقرأ أول صفحة.", "A real shelf: buyers pull a book out and read its first page."], fonts: ["Mirza", "Mirza"], bar: "#f4efe4", accent: "#b3261e", on: "#ffffff", photo: "full",
+    specs: [s("author", "الكاتب", "Author"), n("pages", "عدد الصفحات", "Pages"), s("age", "لمين", "For whom"), s("mood", "متى بينقرأ", "When to read it", ["مثل: قبل النوم", "Such as: before bed"]), { key: "first", ar: "أول صفحة", en: "First page", kind: "long" }] },
+  { id: "bunn", name: ["بُنّ", "Bunn"], fits: ["قهوة وشاي وشوكولاتة", "Coffee, tea and chocolate"], idea: ["ملصقات بألوان الأكياس، وخريطة طعم بتدلّ الزبون على قهوته.", "Posters in the colour of each bag, and a taste map that leads buyers to theirs."], fonts: ["Rakkas", "Changa"], bar: "#e4570f", accent: "#1f120b", on: "#fff6e6", js: true, photo: "cut",
+    specs: [s("origin", "المصدر", "Origin"), s("notes", "الطعم", "Tastes like"), n("fruit", "حموضة وفواكه (0 إلى 100)", "Fruity (0 to 100)"), n("bold", "قوة (0 إلى 100)", "Bold (0 to 100)"), n("roast", "درجة التحميص (1 إلى 5)", "Roast (1 to 5)")] },
+  { id: "dahab", name: ["دهب", "Dahab"], fits: ["مجوهرات وساعات", "Jewellery and watches"], idea: ["القطع معلّقة من أعلى الشاشة، والسعر مفصّل: وزن وعيار ومصنعية.", "Pieces hang from the top of the screen, and the price is explained: weight, purity and workmanship."], fonts: ["Gulzar", "Markazi Text"], bar: "#fbf8f1", accent: "#23392f", on: "#fbf8f1", js: true, photo: "cut",
+    specs: [s("weight", "الوزن (غرام)", "Weight (grams)"), n("karat", "العيار", "Karat"), n("making", "المصنعية (بالدينار)", "Workmanship"), s("stone", "الحجر", "Stone")] },
+  { id: "khudra", name: ["خضرة", "Khudra"], fits: ["بقالة وخضار وأكل", "Groceries and food"], idea: ["الزبون بيعبّي سلته كاملة من صفحة وحدة، بدون ما يفتح أي منتج.", "Buyers fill a whole basket from one page, without opening a product."], fonts: ["Lalezar", "Vazirmatn"], bar: "#ffd21f", accent: "#d62a1e", on: "#ffffff", js: true, photo: "cut",
+    specs: [s("unit", "الوحدة", "Unit", ["مثل: كيلو، 500 غ، حبة", "Such as: kg, 500 g, each"])] },
+  { id: "jumla", name: ["جملة", "Jumla"], fits: ["جملة ومستلزمات وعدد", "Wholesale, supplies and tools"], idea: ["ورقة طلبية: كود وكمية وسعر بينزل لحاله كل ما زادت الكمية.", "An order sheet: code, quantity, and a price that drops as the quantity grows."], fonts: ["IBM Plex Sans Arabic", "IBM Plex Sans Arabic"], bar: "#ffd400", accent: "#111111", on: "#ffd400", js: true, photo: "cut",
+    specs: [s("pack", "التعبئة", "Pack", ["مثل: علبة 100", "Such as: box of 100"]), s("material", "المواصفات", "Details")] },
+  { id: "haraka", name: ["حركة", "Haraka"], fits: ["أحذية ورياضة وإلكترونيات", "Shoes, sports and electronics"], idea: ["كل قطعة بلونها على شاشة كاملة، والمقاس بينختار من أول صفحة.", "Each piece gets a full screen in its own colour, and the size is picked on the first page."], fonts: ["Kufam", "Kufam"], bar: "#111111", accent: "#111111", on: "#ffffff", photo: "cut",
+    specs: [s("use", "لشو", "Made for"), s("weight", "الوزن", "Weight")] },
 ];
-export const theme = (id: string): Theme => THEMES.find((t) => t.id === id) ?? THEMES[0];
+export const theme = (id: string): Theme => THEMES.find((t) => t.id === id) ?? THEMES.at(-1)!;
 
-const PROMISE_AR = "الدفع عند الاستلام | ادفع لما توصلك البضاعة\nتوصيل لكل المناطق | بتعرف السعر قبل ما تطلب\nتواصل سهل | رقمنا موجود في كل صفحة";
-const PROMISE_EN = "Pay on delivery | Pay when your order arrives\nDelivery everywhere | You see the price before you order\nEasy to reach | Our number is on every page";
-/** A complete home page for the chosen template. The shop can change every word. */
+const FAQ_AR = "كيف أدفع؟ | نقدًا لما توصلك، أو تحويل.\nكم مدة التوصيل؟ | بتظهر لكل منطقة قبل ما تأكد الطلب.\nكيف أتابع طلبي؟ | من الرابط اللي بيظهرلك بعد الطلب.";
+const FAQ_EN = "How do I pay? | In cash when it arrives, or by transfer.\nHow long is delivery? | You see it for your area before you confirm.\nHow do I follow my order? | From the link you get after ordering.";
+/** The first page of a new shop: the template's own order of parts, with nothing in it that may be untrue for this owner. */
 export function starterHome(t: Theme): Section[] {
-  const hero: Section = { type: "hero", title_ar: t.hero_ar[0], title_en: t.hero_en[0], text_ar: t.hero_ar[1], text_en: t.hero_en[1], button_ar: "تسوّق الآن", button_en: "Shop now", image: `art:${t.art}:${t.seed}` };
-  const feat: Section = { type: "products", title_ar: "الأكثر طلبًا", title_en: "Favourites", source: "featured", count: 8 };
-  const fresh: Section = { type: "products", title_ar: "وصل جديد", title_en: "Just in", source: "new", count: 4 };
-  const cats: Section = { type: "categories", title_ar: "تسوّق حسب القسم", title_en: "Shop by category" };
-  const why: Section = { type: "promises", items_ar: PROMISE_AR, items_en: PROMISE_EN };
-  const story: Section = { type: "story", title_ar: "من نحن", title_en: "About us", text_ar: "", text_en: "", image: `art:${t.art}:${t.seed + 3}` };
-  const faq: Section = { type: "faq", title_ar: "أسئلة شائعة", title_en: "Common questions", items_ar: "كيف أدفع؟ | نقدًا عند الاستلام، أو بتحويل بنكي أو كليك.\nكم مدة التوصيل؟ | بتظهر المدة لكل منطقة وقت الطلب.\nكيف أتابع طلبي؟ | من الرابط اللي بيظهرلك بعد الطلب.", items_en: "How do I pay? | Cash on delivery, or a bank or CliQ transfer.\nHow long is delivery? | You see the time for each area when you order.\nHow do I follow my order? | From the link you get after ordering." };
-  const banner: Section = { type: "banner", title_ar: "عندك سؤال قبل ما تطلب؟", title_en: "A question before you order?", button_ar: "احكي معنا", button_en: "Talk to us" };
-  const orders: Record<Theme["hero"], Section[]> = {
-    split: [hero, feat, story, cats, why, faq], full: [hero, why, feat, story, fresh, faq], stack: [hero, cats, feat, story, why, banner],
-    frame: [hero, why, cats, feat, story, faq], tilt: [hero, cats, feat, banner, fresh, why], list: [hero, cats, feat, why, faq, banner],
-  };
-  return orders[t.hero];
+  return structuredClone(HOMES[t.id]).map((x): Section => {
+    if (x.type === "hero") { const { spots: _, ...rest } = x; return rest; }
+    if (x.type === "story") return { ...x, title_ar: "مين إحنا", title_en: "Who we are", text_ar: "", text_en: "" };
+    if (x.type === "promises") return { ...x, items_ar: "بتدفع لما توصلك | افحصها أول\nالسعر النهائي قبل التأكيد | مع التوصيل\nرقمنا بكل صفحة | ومنردّ بنفس اليوم", items_en: "Pay when it arrives | Check it first\nThe final price before you confirm | Delivery included\nOur number on every page | We answer the same day" };
+    if (x.type === "faq") return { ...x, title_ar: "قبل ما تطلب", title_en: "Before you order", items_ar: FAQ_AR, items_en: FAQ_EN };
+    return x;
+  });
 }
 export const FUNNEL_LAYOUTS: Record<string, { name: [string, string]; fits: [string, string] }> = {
   direct: { name: ["مباشر", "Direct"], fits: ["منتج معروف، الزبون جاهز يطلب", "A known product, the buyer is ready"] },
@@ -70,12 +61,8 @@ export const FUNNEL_LAYOUTS: Record<string, { name: [string, string]; fits: [str
   bundle: { name: ["حزم", "Bundles"], fits: ["بيع قطعتين وثلاث بسعر أوفر", "Sell two or three at a better price"] },
   compare: { name: ["مقارنة", "Comparison"], fits: ["منتجك أحسن من البديل", "Your product beats the alternative"] },
 };
-/** Black or white text, whichever is easier to read on a color the shop picked. */
+/** Black or white text, whichever is easier to read on a colour. */
 export function readable(hex: string): string {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.179 ? "#000000" : "#ffffff";
-}
-export function themeCss(t: Theme, accent: string | null): string {
-  const a = accent ?? t.accent, on = accent ? readable(accent) : t.on;
-  return `:root{--bg:${t.bg};--ink:${t.ink};--soft:${t.soft};--accent:${a};--on:${on};--hero:${t.heroBg};--hero-ink:${t.heroInk};--r:${t.radius}px;--display:"${t.display}";--body:"${t.body}";--w:${t.weight}}`;
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.179 ? "#111111" : "#ffffff";
 }

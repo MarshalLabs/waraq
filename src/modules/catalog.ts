@@ -12,9 +12,14 @@ export const PRODUCT_LIST = `
     left join lateral (select sum(on_hand - reserved) free from stock_levels l join locations o on o.tenant_id = l.tenant_id and o.id = l.location_id and o.is_default
                         where l.tenant_id = v.tenant_id and l.variant_id = v.id) s on true`;
 
-export interface ProductInput { id?: string; name_ar: string; name_en: string; body_ar: string; body_en: string; category: string | null; status: string; featured: boolean; option_name: string; image?: string | null }
+export interface ProductInput { id?: string; slug?: string; name_ar: string; name_en: string; body_ar: string; body_en: string; category: string | null; status: string; featured: boolean; option_name: string; image?: string | null; specs?: Record<string, string>; gallery?: string[]; breaks?: { qty: number; off: number }[]; tint?: string | null; cut?: boolean }
 export interface VariantInput { id?: string; title: string; sku: string; barcode: string | null; price: number; compare_at: number | null; qty?: number; cost?: number | null }
 
+/** The price of one piece when this many are bought. Breaks are sorted by quantity; the last one reached applies. */
+export function unitPrice(price: number, breaks: { qty: number; off: number }[] | null | undefined, qty: number): number {
+  const b = (breaks ?? []).filter((k) => qty >= k.qty).at(-1);
+  return b ? Math.round((price * (100 - b.off)) / 100) : price;
+}
 async function freeSlug(db: Db, table: "products" | "categories" | "funnels", name: string, self?: string): Promise<string> {
   const base = slugify(name);
   const taken = new Set((await db.all(`select slug from ${table} where slug like $1 || '%' and id is distinct from $2::uuid`, [base.replace(/[%_\\]/g, "\\$&"), self ?? null])).map((r) => r.slug));
@@ -32,8 +37,10 @@ export async function saveProduct(db: Db, p: ProductInput, variants: VariantInpu
     if (!n) throw new UserError("المنتج غير موجود.", "The product does not exist.", 404);
   } else {
     id = (await db.one("insert into products(slug, name_ar, name_en, body_ar, body_en, category_id, status, featured, option_name, image) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) returning id",
-      [await freeSlug(db, "products", p.name_ar), p.name_ar, p.name_en, p.body_ar, p.body_en, p.category, p.status, p.featured, p.option_name, p.image ?? null]))!.id as string;
+      [await freeSlug(db, "products", p.slug ?? p.name_ar), p.name_ar, p.name_en, p.body_ar, p.body_en, p.category, p.status, p.featured, p.option_name, p.image ?? null]))!.id as string;
   }
+  await db.run("update products set specs = coalesce($2, specs), gallery = coalesce($3, gallery), breaks = coalesce($4, breaks), tint = coalesce($5, tint), cut = coalesce($6, cut) where id = $1",
+    [id, p.specs ? JSON.stringify(p.specs) : null, p.gallery ? JSON.stringify(p.gallery) : null, p.breaks ? JSON.stringify([...p.breaks].sort((a, b) => a.qty - b.qty)) : null, p.tint ?? null, p.cut ?? null]);
   const keep: string[] = [], loc = await defaultLocation(db);
   for (const [sort, v] of variants.entries()) {
     if (v.compare_at !== null && v.compare_at <= v.price) throw new UserError("السعر قبل الخصم لازم يكون أعلى من السعر.", "The old price must be higher than the price.");
