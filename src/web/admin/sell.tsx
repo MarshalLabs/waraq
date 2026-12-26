@@ -1,0 +1,143 @@
+import { Hono } from "hono";
+import { audit } from "../../core/audit.ts";
+import { can } from "../../core/permissions.ts";
+import { UserError, asUuid, notFound, oneOf, parseMoney, parsePhone, str, amount, decimals } from "../../core/util.ts";
+import { profitAndLoss } from "../../modules/accounting.ts";
+import { advance, markPaid, NEXT, sellNow, settle, statusName, today, type Status } from "../../modules/orders.ts";
+import { cash, db, done, fmtDate, form, imageUrl, need, pick, type Env } from "../http.tsx";
+import { Empty, F, Field, Num, Panel, Status_, Tabs } from "./view.tsx";
+import { storeUrl } from "./shop.tsx";
+
+export const sell = new Hono<Env>();
+
+// ── home: what to do now, then how the business is doing ──
+sell.get("/", need("home"), async (c) => {
+  const { t } = c.var, s = c.get("session"), role = s.role!, m0 = today().slice(0, 8) + "01";
+  const d = await db(c, async (q) => ({
+    set: (await q.one("select * from settings"))!,
+    n: (await q.one(`select (select count(*) from products)::int products, (select count(*) from orders)::int orders,
+       (select count(*) from orders where status = 'new')::int fresh, (select count(*) from orders where status = 'confirmed')::int toship,
+       (select count(*) from orders where status = 'shipped' and updated_at < now() - interval '4 days')::int late,
+       (select count(*) from orders where status = 'delivered' and payment = 'cod' and settled_at is null)::int unsettled,
+       (select coalesce(sum(total),0)::bigint from orders where status = 'delivered' and payment = 'cod' and settled_at is null) courier,
+       (select count(*) from tasks where done_at is null and due <= $1)::int tasks,
+       (select count(*) from (select v.id from variants v join products p on p.id = v.product_id left join stock_levels l on l.variant_id = v.id where v.active and p.status = 'active' group by v.id, v.low_stock having coalesce(sum(l.on_hand - l.reserved),0) <= v.low_stock) x)::int low`, [today()]))!,
+    days: await q.all(`select d::date::text as day, coalesce(sum(o.total) filter (where o.status not in ('cancelled','refused','returned')),0)::bigint total, count(o.id) filter (where o.status not in ('cancelled','refused','returned'))::int n
+       from generate_series($1::date - 13, $1::date, '1 day') d left join orders o on (o.created_at at time zone 'Asia/Amman')::date = d::date group by d order by d`, [today()]),
+    pl: await profitAndLoss(q, m0, null),
+    rate: await q.one(`select count(*) filter (where status = 'delivered')::int ok, count(*) filter (where status in ('refused','returned'))::int bad from orders where payment = 'cod' and created_at > now() - interval '60 days'`),
+  }));
+  const steps: [boolean, string, string, string][] = [
+    [d.n.products > 0, "/app/products/new", t("أضف أول منتج", "Add your first product"), t("اسم وصورة وسعر. دقيقة وحدة.", "A name, a picture and a price. One minute.")],
+    [!!d.set.phone, "/app/settings", t("اكتب رقم المتجر", "Add your shop's phone number"), t("الزبون بيشوفه في كل صفحة.", "Buyers see it on every page.")],
+    [d.set.published, "/app/store", t("اختر القالب وافتح المتجر", "Pick a template and open the shop"), t("12 قالب جاهز، وبتقدر تغيّره بأي وقت.", "12 ready templates. Change any time.")],
+    [d.n.orders > 0, storeUrl(s.slug), t("جرّب طلب من متجرك", "Try an order in your own shop"), t("شوف اللي بيشوفه الزبون.", "See what your buyer sees.")],
+  ];
+  const left = steps.filter((x) => !x[0]).length, todo: [number, string, string][] = [
+    [d.n.fresh, "/app/orders?s=new", t("طلبات جديدة بدها تأكيد", "New orders to confirm")], [d.n.toship, "/app/orders?s=confirmed", t("طلبات جاهزة للتوصيل", "Orders ready to ship")],
+    [d.n.late, "/app/orders?s=shipped", t("مع التوصيل من أكثر من 4 أيام", "With the courier for over 4 days")], ...(can(role, "stock") ? [[d.n.low, "/app/stock?low=1", t("منتجات قربت تخلص", "Products running low")] as [number, string, string]] : []), [d.n.tasks, "/app/customers/tasks", t("متابعات زبائن لليوم", "Customer follow-ups due")],
+  ];
+  const max = Math.max(...d.days.map((x) => x.total), 1), W = 700, H = 190, bw = W / 14, open = todo.filter((x) => x[0] > 0 && (role !== "stock" || x[1].includes("stock"))), fin = can(role, "finance");
+  return c.html(<Panel c={c} title={t(`أهلًا ${s.userName.split(" ")[0]}`, `Hello ${s.userName.split(" ")[0]}`)} on="home" actions={<a class="btn ghost" href={storeUrl(s.slug)} target="_blank" rel="noopener">{t("شوف المتجر", "View shop")}</a>}>
+    {left > 0 && can(role, "settings") && <section class="setup"><h2>{left === 4 ? t("4 خطوات ومتجرك شغّال", "4 steps and your shop is running") : t(`باقي ${left} من 4`, `${left} of 4 left`)}</h2><ol>{steps.map(([ok, h, a, b]) => <li class={ok ? "ok" : ""}><a href={h}><i></i><div><strong>{a}</strong><small>{b}</small></div></a></li>)}</ol></section>}
+    <section class="todo"><h2>{t("شو بدك تعمل هلأ", "What to do now")}</h2>{open.length ? <ul>{open.map(([n, h, l]) => <li><a href={h}><b>{n}</b><span>{l}</span></a></li>)}</ul> : <p class="calm">{t("كل شي تمام، ما في شي مستعجل.", "All good. Nothing is waiting for you.")}</p>}</section>
+    {role !== "stock" && <section class="split"><div><h2>{t("طلبات آخر 14 يوم", "Orders in the last 14 days")}</h2><p class="fig"><Num c={c} v={d.days.reduce((a, x) => a + x.total, 0)} /><small> {t(`من ${d.days.reduce((a, x) => a + x.n, 0)} طلب`, `from ${d.days.reduce((a, x) => a + x.n, 0)} orders`)}</small></p>
+      <svg class="chart" viewBox={`0 0 ${W} ${H + 26}`} role="img" aria-label={t("مبيعات كل يوم", "Sales per day")}>{d.days.map((x, i) => { const h = Math.max(2, (x.total / max) * H), k = c.var.lang === "ar" ? 13 - i : i; return <g><rect x={k * bw + 5} y={H - h} width={bw - 10} height={h} rx="4" class={i === 13 ? "now" : ""}><title>{`${x.day}: ${cash(c, x.total)}`}</title></rect>{(i % 3 === 1 || i === 13) && <text x={k * bw + bw / 2} y={H + 19} text-anchor="middle">{x.day.slice(8) + "/" + x.day.slice(5, 7)}</text>}</g>; })}</svg></div>
+      <div>{fin ? <><h2>{t("ربحك الحقيقي هالشهر", "Your real profit this month")}</h2><p class="fig"><Num c={c} v={d.pl.profit} /></p><dl class="flow"><dt>{t("مبيعات تسلّمت", "Delivered sales")}</dt><dd><Num c={c} v={d.pl.income} /></dd><dt>{t("تكلفة البضاعة", "Cost of goods")}</dt><dd><Num c={c} v={-d.pl.cogs} /></dd>{d.pl.costs.map((k) => <><dt>{t(k.name_ar, k.name_en)}</dt><dd><Num c={c} v={-k.balance} /></dd></>)}</dl></> : <h2>{t("التوصيل", "Delivery")}</h2>}
+        {d.n.unsettled > 0 && can(role, "refund") && <a class="strip" href="/app/orders/settle">{t(`عند شركة التوصيل إلك ${cash(c, d.n.courier)}`, `The courier is holding ${cash(c, d.n.courier)} of yours`)}</a>}
+        {d.rate!.ok + d.rate!.bad >= 5 && <p>{t(`نسبة استلام الطلبات: ${Math.round((d.rate!.ok / (d.rate!.ok + d.rate!.bad)) * 100)}% في آخر 60 يوم.`, `${Math.round((d.rate!.ok / (d.rate!.ok + d.rate!.bad)) * 100)}% of orders were accepted at the door in the last 60 days.`)}</p>}</div></section>}</Panel>);
+});
+
+// ── orders ──
+sell.get("/orders", need("orders"), async (c) => {
+  const { t } = c.var, s = c.req.query("s") ?? "", q = (c.req.query("q") ?? "").trim().slice(0, 60), page = Math.max(1, Number(c.req.query("page")) || 1);
+  const r = await db(c, async (d) => ({
+    counts: Object.fromEntries((await d.all("select status, count(*)::int n from orders group by status")).map((x) => [x.status, x.n])),
+    list: await d.all(`select o.*, (select string_agg(i.name || ' × ' || i.qty, '، ') from order_items i where i.order_id = o.id) items,
+        (select count(*) from orders x where x.customer_id = o.customer_id and x.status = 'refused')::int refused
+       from orders o where ($1 = '' or o.status = $1) and ($2 = '' or o.number::text = $2 or o.name ilike $3 or o.phone like $3) order by o.created_at desc limit 51 offset $4`, [s, q, `%${q.replace(/[%_\\]/g, "\\$&").replace(/^0(?=7|5)/, "")}%`, (page - 1) * 50]),
+  }));
+  const tabs = ([["", t("الكل", "All")], ["new", t("جديدة", "New")], ["confirmed", t("مؤكدة", "Confirmed")], ["shipped", t("مع التوصيل", "With courier")], ["delivered", t("تسلّمت", "Delivered")], ["refused", t("مرفوضة", "Refused")]] as const).map(([k, l]) => [k ? `/app/orders?s=${k}` : "/app/orders", l, k && k !== "delivered" ? r.counts[k] : 0] as [string, string, number]);
+  return c.html(<Panel c={c} title={t("الطلبات", "Orders")} on="orders" actions={can(c.get("session").role!, "refund") && <a class="btn ghost" href="/app/orders/settle">{t("تسوية التوصيل", "Courier cash")}</a>}>
+    <Tabs items={tabs} on={s ? `/app/orders?s=${s}` : "/app/orders"} /><form class="find"><input type="search" name="q" value={q} placeholder={t("رقم الطلب أو الاسم أو الهاتف", "Order number, name or phone")} aria-label={t("ابحث", "Search")} /></form>
+    {r.list.length ? <div class="rows">{r.list.slice(0, 50).map((o) => <a class="row" href={`/app/orders/${o.id}`}><b class="no">{o.number}</b><div class="grow"><strong>{o.name || t("بيع مباشر", "Counter sale")}</strong><small>{o.items}</small></div>{o.refused > 0 && <span class="pill warn">{t(`رفض ${o.refused} قبل`, `Refused ${o.refused} before`)}</span>}<Status_ c={c} s={o.status} /><time>{fmtDate(o.created_at, c.var.lang, true)}</time><Num c={c} v={o.total} /></a>)}</div>
+      : <Empty title={t("ما في طلبات هون", "No orders here")} text={t("طلبات المتجر وصفحات البيع والبيع المباشر بتظهر هون.", "Orders from your shop, sales pages and counter appear here.")} href="/app/funnels" cta={t("اعمل صفحة بيع", "Make a sales page")} />}
+    <nav class="pager">{page > 1 && <a href={`?s=${s}&q=${encodeURIComponent(q)}&page=${page - 1}`}>{t("الأحدث", "Newer")}</a>}{r.list.length > 50 && <a href={`?s=${s}&q=${encodeURIComponent(q)}&page=${page + 1}`}>{t("الأقدم", "Older")}</a>}</nav></Panel>);
+});
+sell.get("/orders/settle", need("refund"), async (c) => {
+  const { t } = c.var, list = await db(c, (d) => d.all("select id, number, name, city, total, updated_at from orders where status = 'delivered' and payment = 'cod' and settled_at is null order by updated_at"));
+  const sum = list.reduce((a, o) => a + o.total, 0), cur = c.get("session").currency;
+  return c.html(<Panel c={c} title={t("تسوية التوصيل", "Courier cash")} on="orders">
+    <p class="lead">{t("لما شركة التوصيل تسلّمك الكاش، علّم الطلبات واكتب أجرتها. الباقي بينزل بالصندوق لحاله.", "When the courier hands you the cash, tick the orders and enter their fee. The rest goes into your cash by itself.")}</p>
+    {list.length ? <F c={c} action="/app/orders/settle" class="stack" data-settle data-dec={decimals(cur)}><div class="rows">{list.map((o) => <label class="row"><input type="checkbox" name="ids" value={o.id} checked data-v={o.total} /><b class="no">{o.number}</b><div class="grow"><strong>{o.name}</strong><small>{o.city}</small></div><time>{fmtDate(o.updated_at, c.var.lang)}</time><Num c={c} v={o.total} /></label>)}</div>
+      <div class="cols"><Field label={t("أجرة شركة التوصيل من المبلغ", "Courier's fee from this amount")}><input name="fee" inputmode="decimal" value="0" dir="ltr" required /></Field><Field label={t("وين راح المبلغ؟", "Where did the money go?")}><select name="to"><option value="1000">{t("الصندوق", "Cash")}</option><option value="1010">{t("البنك أو كليك", "Bank or CliQ")}</option></select></Field></div>
+      <button class="btn">{t("استلمت المبلغ", "I received the money")} <bdi data-net>{amount(sum, cur)}</bdi></button></F> : <Empty title={t("ما إلك شي عند شركات التوصيل", "Couriers hold nothing of yours")} text={t("الطلبات اللي تسلّمت بتظهر هون لحد ما يوصلك كاشها.", "Delivered orders wait here until their cash reaches you.")} />}</Panel>);
+});
+sell.post("/orders/settle", need("refund"), async (c) => {
+  const f = await form(c), ids = (f.ids ?? "").split(",").filter(Boolean).map(asUuid), fee = parseMoney(f.fee || "0", c.get("session").currency);
+  const net = await db(c, async (d) => { const n = await settle(d, ids, fee, oneOf(f.to, ["1000", "1010"])); await audit(d, "courier_settled", "", { orders: ids.length, net: n, fee }); return n; });
+  return done(c, "/app/orders/settle", c.var.t(`تم. دخل ${cash(c, net)}.`, `Done. ${cash(c, net)} received.`));
+});
+
+const VERB: Record<Status, [string, string]> = { new: ["", ""], confirmed: ["أكّد الطلب", "Confirm order"], shipped: ["سلّمته للتوصيل", "Gave it to the courier"], delivered: ["الزبون استلم", "Buyer received it"], cancelled: ["ألغِ الطلب", "Cancel order"], refused: ["الزبون رفض الاستلام", "Buyer refused it"], returned: ["سجّل مرتجع", "Record a return"] };
+const NOTE: Partial<Record<Status, [string, string]>> = { refused: ["البضاعة بترجع للمخزون وما بينزل عليك بيع.", "The goods return to stock and no sale is recorded."], returned: ["المبلغ بيرجع للزبون والبضاعة للمخزون، وبيطلع إشعار دائن.", "The money goes back, the goods return to stock and a credit note is recorded."], cancelled: ["الكمية المحجوزة بترجع متاحة.", "The reserved pieces become available again."] };
+sell.get("/orders/:id", need("orders"), async (c) => {
+  const { t } = c.var, id = asUuid(c.req.param("id")), role = c.get("session").role!;
+  const r = await db(c, async (d) => {
+    const o = await d.one("select o.*, f.title_ar funnel from orders o left join funnels f on f.id = o.funnel_id where o.id = $1", [id]); if (!o) throw notFound();
+    return { o, items: await d.all("select i.*, p.image from order_items i join variants v on v.id = i.variant_id join products p on p.id = v.product_id where i.order_id = $1", [id]), log: await d.all("select at, action, detail from audit_log where target = $1 order by id", [id]), hist: o.customer_id ? await d.one("select count(*) filter (where status = 'delivered')::int ok, count(*) filter (where status = 'refused')::int bad from orders where customer_id = $1 and id <> $2", [o.customer_id, id]) : null };
+  });
+  const { o } = r, steps = NEXT[o.status as Status].filter((x) => x !== "returned" || can(role, "refund")), main = steps.find((x) => !["cancelled", "refused", "returned"].includes(x)), rest = steps.filter((x) => x !== main), cost = r.items.reduce((a, i) => a + i.cost, 0);
+  return c.html(<Panel c={c} title={t(`طلب ${o.number}`, `Order ${o.number}`)} on="orders" actions={<><Status_ c={c} s={o.status} />{o.invoice_no && <a class="btn ghost" href={`/app/invoice/${o.id}`} target="_blank">{t("الفاتورة", "Invoice")}</a>}</>}>
+    <div class="split order"><div>
+      {(main || (o.payment === "transfer" && !o.paid_at)) && <div class="next">{main && <F c={c} action={`/app/orders/${id}/to`}><input type="hidden" name="to" value={main} /><button class="btn big">{t(...VERB[main])}</button></F>}{o.payment === "transfer" && !o.paid_at && !["cancelled", "refused", "returned"].includes(o.status) && can(role, "refund") && <F c={c} action={`/app/orders/${id}/paid`}><button class="btn ghost big">{t("وصل التحويل", "Transfer arrived")}</button></F>}</div>}
+      <div class="rows">{r.items.map((i) => <div class="row"><img src={imageUrl(i.image, "/app", 480)} alt="" width="52" height="52" /><div class="grow"><strong>{i.name}</strong><small>{i.sku}{i.kind !== "main" && ` · ${i.kind === "bump" ? t("إضافة مع الطلب", "Order add-on") : t("عرض بعد الطلب", "After-order offer")}`}</small></div><span>× {i.qty}</span><Num c={c} v={i.total} /></div>)}</div>
+      <dl class="flow"><dt>{t("المنتجات", "Products")}</dt><dd><Num c={c} v={o.subtotal} /></dd>{o.discount > 0 && <><dt>{t("الخصم", "Discount")} {o.discount_code}</dt><dd><Num c={c} v={-o.discount} /></dd></>}<dt>{t("التوصيل", "Delivery")}</dt><dd><Num c={c} v={o.shipping} /></dd>{o.tax > 0 && <><dt>{t("الضريبة", "Tax")}{o.tax_inclusive && t(" (ضمن السعر)", " (included)")}</dt><dd><Num c={c} v={o.tax} /></dd></>}<dt class="t">{t("المجموع", "Total")}</dt><dd class="t"><Num c={c} v={o.total} /></dd>{can(role, "finance") && cost > 0 && <><dt>{t("ربح الطلب بعد التكلفة والتوصيل", "Order profit after cost and courier")}</dt><dd><Num c={c} v={o.total - o.tax - cost - o.courier_fee} /></dd></>}</dl>
+    </div><aside>
+      <h2>{t("الزبون", "Buyer")}</h2>{o.name ? <address><strong>{o.customer_id && can(role, "customers") ? <a href={`/app/customers/${o.customer_id}`}>{o.name}</a> : o.name}</strong>{o.phone && <a href={`tel:${o.phone}`}><bdi dir="ltr">{o.phone}</bdi></a>}<span>{o.city}</span><span>{o.address}</span></address> : <p>{t("بيع مباشر بدون اسم", "Counter sale, no name")}</p>}
+      {r.hist && <p class={r.hist.bad ? "warnbox" : ""}>{r.hist.bad ? t(`انتبه: رفض استلام ${r.hist.bad} طلب قبل. اتصل فيه قبل ما تشحن.`, `Careful: refused ${r.hist.bad} order(s) before. Call before you ship.`) : r.hist.ok ? t(`زبون راجع، استلم ${r.hist.ok} طلب قبل.`, `Returning buyer, accepted ${r.hist.ok} order(s) before.`) : t("أول طلب لهالزبون.", "First order from this buyer.")}</p>}
+      {o.note && <p class="quote">{o.note}</p>}<p><small>{o.payment === "cod" ? t("الدفع عند الاستلام", "Cash on delivery") : o.payment === "transfer" ? t("تحويل", "Transfer") + (o.paid_at ? t("، وصل", ", received") : t("، لسا ما وصل", ", not received yet")) : t("كاش", "Cash")}{o.settled_at && t("، والكاش وصلك", ", and the cash reached you")}{o.funnel && ` · ${t("من صفحة", "from page")} ${o.funnel}`}</small></p>
+      {rest.length > 0 && <div class="other">{rest.map((x) => <details><summary>{t(...VERB[x])}</summary><F c={c} action={`/app/orders/${id}/to`}><p>{t(...(NOTE[x] ?? ["", ""]))}</p><input type="hidden" name="to" value={x} /><button class="btn danger">{t("متأكد", "Yes, I'm sure")}</button></F></details>)}</div>}
+      <h2>{t("شو صار", "History")}</h2><ul class="log"><li><time>{fmtDate(o.created_at, c.var.lang, true)}</time> {t("وصل الطلب", "Order placed")}</li>{r.log.map((l) => <li><time>{fmtDate(l.at, c.var.lang, true)}</time> {l.detail.to ? t(...statusName[l.detail.to as Status]) : t("وصل التحويل", "Transfer received")}</li>)}</ul></aside></div></Panel>);
+});
+sell.post("/orders/:id/to", need("orders"), async (c) => {
+  const f = await form(c), id = asUuid(c.req.param("id")), to = oneOf(f.to, Object.keys(NEXT) as Status[]);
+  if (to === "returned" && !can(c.get("session").role!, "refund")) throw new UserError("المرتجع بيسجّله المدير أو المحاسب.", "Returns are recorded by a manager or accountant.", 403);
+  await db(c, async (d) => { await advance(d, id, to); await audit(d, "order_status", id, { to }); });
+  return done(c, `/app/orders/${id}`, c.var.t(`تم: ${statusName[to][0]}`, `Done: ${statusName[to][1]}`));
+});
+sell.post("/orders/:id/paid", need("refund"), async (c) => {
+  const id = asUuid(c.req.param("id")); await db(c, async (d) => { await markPaid(d, id); await audit(d, "transfer_received", id); });
+  return done(c, `/app/orders/${id}`, c.var.t("تم تسجيل التحويل.", "Transfer recorded."));
+});
+
+// ── counter sale ──
+sell.get("/pos", need("pos"), async (c) => {
+  const { t } = c.var, cur = c.get("session").currency;
+  const vs = await db(c, (d) => d.all(`select v.id, v.price, v.title, v.sku, v.barcode, p.name_ar, p.name_en, p.image, greatest(l.on_hand - l.reserved, 0)::int free from variants v join products p on p.id = v.product_id join stock_levels l on l.variant_id = v.id join locations o on o.id = l.location_id and o.is_default
+     where v.active and p.status = 'active' order by p.featured desc, p.name_ar, v.sort limit 1000`));
+  const set = await db(c, (d) => d.one("select tax_bp, tax_inclusive from settings"));
+  return c.html(<Panel c={c} title={t("بيع مباشر", "Sell now")} on="pos" wide>{vs.length ? <div class="pos" data-dec={decimals(cur)} data-cur={cash(c, 0).replace("0", "{}")} data-bp={set!.tax_inclusive ? 0 : set!.tax_bp}><div><input type="search" id="scan" placeholder={t("ابحث أو امسح الباركود", "Search or scan a barcode")} aria-label={t("ابحث أو امسح الباركود", "Search or scan a barcode")} autofocus />
+    <div class="tiles">{vs.map((v) => <button type="button" data-id={v.id} data-price={v.price} data-free={v.free} data-name={pick(c.var.lang, v, "name") + (v.title ? ` (${v.title})` : "")} data-find={`${v.name_ar} ${v.name_en} ${v.sku}`.toLowerCase()} data-code={v.barcode ?? v.sku} disabled={v.free <= 0}><img src={imageUrl(v.image, "/app", 480)} alt="" loading="lazy" width="120" height="120" /><span>{pick(c.var.lang, v, "name")}{v.title && ` (${v.title})`}</span><b>{cash(c, v.price)}</b><small>{v.free > 0 ? t(`متوفر ${v.free}`, `${v.free} in stock`) : t("نفد", "Sold out")}</small></button>)}</div></div>
+    <F c={c} action="/app/pos" class="bill"><h2>{t("الفاتورة", "Bill")}</h2><ul id="bill" data-empty={t("اكبس على منتج عشان تضيفه.", "Tap a product to add it.")}></ul><input type="hidden" name="items" />
+      <details><summary>{t("خصم أو زبون (اختياري)", "Discount or customer (optional)")}</summary><Field label={t("خصم", "Discount")}><input name="discount" inputmode="decimal" dir="ltr" /></Field><Field label={t("هاتف الزبون", "Customer's phone")}><input name="phone" type="tel" dir="ltr" /></Field><Field label={t("اسمه", "Name")}><input name="name" maxlength={120} /></Field></details>
+      <p class="total"><span>{t("المطلوب", "To pay")}</span><b id="total"></b></p><Field label={t("الزبون دفع", "Customer gave")}><input id="given" inputmode="decimal" dir="ltr" /></Field><p class="total"><span>{t("الباقي إله", "Change")}</span><b id="change"></b></p><button class="btn big" disabled>{t("استلمت الكاش", "Cash received")}</button></F></div>
+    : <Empty title={t("أضف منتجات أولًا", "Add products first")} text={t("بعدها بتبيع من هون بضغطة.", "Then you can sell from here with one tap.")} href="/app/products/new" cta={t("أضف منتج", "Add a product")} />}</Panel>);
+});
+sell.post("/pos", need("pos"), async (c) => {
+  const f = await form(c), s = c.get("session"); let raw: any; try { raw = JSON.parse(f.items || "[]"); } catch { raw = []; }
+  if (!Array.isArray(raw) || !raw.length) throw new UserError("أضف منتجًا للفاتورة.", "Add a product to the bill.");
+  const items = raw.slice(0, 60).map((x) => ({ variant_id: asUuid(x?.id), qty: Number(x?.q) })), phone = str(f, "phone") ? parsePhone(f.phone, s.country) : null, discount = str(f, "discount") ? parseMoney(f.discount, s.currency) : 0;
+  const r = await db(c, async (d) => { const o = await sellNow(d, items, phone, str(f, "name", 120), discount); await audit(d, "pos_sale", o.id, { total: o.total, discount }); return o; });
+  return done(c, "/app/pos", c.var.t(`تم البيع. فاتورة بقيمة ${cash(c, r.total)}.`, `Sold. The bill was ${cash(c, r.total)}.`));
+});
+
+sell.get("/invoice/:id", async (c) => {
+  if (!can(c.get("session").role!, "orders") && !can(c.get("session").role!, "finance")) throw notFound();
+  const { t, lang } = c.var, id = asUuid(c.req.param("id"));
+  const { o, items, set } = await db(c, async (d) => ({ o: await d.one("select * from orders where id = $1 and invoice_no is not null", [id]), items: await d.all("select * from order_items where order_id = $1", [id]), set: (await d.one("select * from settings"))! })); if (!o) throw notFound();
+  const { Html } = await import("../http.tsx"), { asset, fontHref } = await import("../assets.ts");
+  return c.html(<Html lang={lang} title={t(`فاتورة ${o.invoice_no}`, `Invoice ${o.invoice_no}`)} css={[fontHref("IBM Plex Sans Arabic"), asset("panel.css")]} js={asset("panel.js")} body="invoice"><article><header><div><h1>{pick(lang, set, "name")}</h1><p>{set.address}</p><p><bdi dir="ltr">{set.phone}</bdi></p>{set.tax_number && <p>{t("الرقم الضريبي", "Tax number")}: {set.tax_number}</p>}</div><div><h2>{t("فاتورة", "Invoice")} {o.invoice_no}</h2><p>{fmtDate(o.invoiced_at, lang)}</p><p>{t("طلب", "Order")} {o.number}</p>{o.status === "returned" && <p class="warnbox">{t("مرتجعة", "Returned")}</p>}</div></header>
+    {o.name && <p>{t("إلى", "To")}: <strong>{o.name}</strong> <bdi dir="ltr">{o.phone}</bdi> {o.address}</p>}<table><thead><tr><th>{t("الصنف", "Item")}</th><th>{t("الكمية", "Qty")}</th><th>{t("السعر", "Price")}</th><th>{t("المجموع", "Total")}</th></tr></thead><tbody>{items.map((i) => <tr><td>{i.name}</td><td>{i.qty}</td><td>{cash(c, i.price, true)}</td><td>{cash(c, i.total, true)}</td></tr>)}</tbody></table>
+    <dl class="flow">{o.discount > 0 && <><dt>{t("الخصم", "Discount")}</dt><dd>-{cash(c, o.discount, true)}</dd></>}{o.shipping > 0 && <><dt>{t("التوصيل", "Delivery")}</dt><dd>{cash(c, o.shipping, true)}</dd></>}{o.tax > 0 && <><dt>{set.tax_name} {o.tax_bp / 100}%{o.tax_inclusive && t(" ضمن السعر", " included")}</dt><dd>{cash(c, o.tax, true)}</dd></>}<dt class="t">{t("المجموع", "Total")}</dt><dd class="t">{cash(c, o.total, true)}</dd></dl><button class="btn noprint" data-print>{t("اطبع", "Print")}</button></article></Html>);
+});

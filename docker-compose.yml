@@ -1,0 +1,24 @@
+# Try Kolshi on your own computer: docker compose up --build, then open http://localhost:4000
+# These passwords are for a local trial only. For real use, follow docs/going-live.md.
+services:
+  db:
+    image: postgres:16
+    environment: { POSTGRES_PASSWORD: local-trial, OWNER_PW: local-trial, APP_PW: local-trial, AUTH_PW: local-trial, DB: kolshi }
+    volumes:
+      - db:/var/lib/postgresql/data
+      - ./scripts/create-db.sh:/docker-entrypoint-initdb.d/create-db.sh:ro
+    healthcheck: { test: ["CMD-SHELL", "psql -h 127.0.0.1 -U postgres -d kolshi -c 'select 1'"], interval: 2s, retries: 30 }
+  app:
+    build: .
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      DATABASE_OWNER_URL: postgres://kolshi_owner:local-trial@db:5432/kolshi
+      DATABASE_APP_URL: postgres://kolshi_app:local-trial@db:5432/kolshi
+      DATABASE_AUTH_URL: postgres://kolshi_auth:local-trial@db:5432/kolshi
+      APP_SECRET: bG9jYWwtdHJpYWwtb25seS1ub3QtYS1yZWFsLXNlY3JldA==
+      APP_ORIGIN: http://localhost:4000
+    # A fresh database gets the tables and a demo shop. Running it again changes nothing.
+    command: sh -c "node --import tsx src/migrate.ts && node --import tsx src/seed.ts && node --import tsx src/server.tsx"
+    ports: ["127.0.0.1:4000:4000"]
+    volumes: ["files:/data"]
+volumes: { db: {}, files: {} }

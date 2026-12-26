@@ -1,0 +1,68 @@
+import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
+import { config } from "./config.ts";
+import { UserError } from "./core/util.ts";
+import { rawAppPool } from "./db.ts";
+import { assets, asset, fontHref } from "./web/assets.ts";
+import { Html, language, sameOrigin, signedIn, wantsJson, type C, type Env } from "./web/http.tsx";
+import { pub } from "./web/public.tsx";
+import { store } from "./web/store/routes.tsx";
+import { sell } from "./web/admin/sell.tsx";
+import { goods } from "./web/admin/goods.tsx";
+import { people } from "./web/admin/people.tsx";
+import { shop } from "./web/admin/shop.tsx";
+
+/** my-shop.example-shops.com/x → /s/my-shop/x. A shop's host can only ever reach that shop, never the panel. */
+function getPath(req: Request): string {
+  const u = new URL(req.url); if (u.pathname.length > 1) u.pathname = u.pathname.replace(/\/+$/, "") || "/";
+  const host = (req.headers.get("host") ?? u.host).split(":")[0].toLowerCase();
+  if (config.storeDomain && host.endsWith("." + config.storeDomain)) {
+    const slug = host.slice(0, -config.storeDomain.length - 1);
+    if (!/^[a-z0-9-]+$/.test(slug)) return "/404";
+    return u.pathname.startsWith("/assets/") ? u.pathname : `/s/${slug}${u.pathname === "/" ? "" : u.pathname}`;
+  }
+  if (config.storeDomain && /^\/s(\/|$)/.test(u.pathname)) return "/404"; // shops open only on their own address
+  return u.pathname;
+}
+export const app = new Hono<Env>({ getPath });
+
+app.use(async (c, next) => {
+  await next();
+  const isShop = c.req.path.startsWith("/s/") || c.get("store"), frame = c.get("preview") ? `'self' ${config.origin}` : "'none'";
+  c.header("Content-Security-Policy", [
+    "default-src 'none'", "script-src 'self'", "style-src 'self'", "font-src 'self'", "img-src 'self' data:", "connect-src 'self'", "form-action 'self'", "base-uri 'none'",
+    `frame-src ${isShop ? "'none'" : `'self'${config.storeDomain ? ` ${config.prod ? "https" : "http"}://*.${config.storeDomain}${config.prod ? "" : ":*"}` : ""}`}`, `frame-ancestors ${frame}`,
+  ].join("; "));
+  c.header("X-Content-Type-Options", "nosniff");
+  if (!c.res.headers.has("Referrer-Policy")) c.header("Referrer-Policy", "strict-origin-when-cross-origin");
+  c.header("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()");
+  c.header("Cross-Origin-Opener-Policy", "same-origin");
+  if (config.prod) c.header("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+});
+app.get("/healthz", async (c) => { await rawAppPool.query("select 1"); return c.text("ok"); });
+app.route("/assets", assets);
+
+const uploads = bodyLimit({ maxSize: 9 * 1024 * 1024, onError: () => { throw new UserError("الملف كبير.", "The file is too large.", 413); } }), small = bodyLimit({ maxSize: 256 * 1024, onError: () => { throw new UserError("البيانات كبيرة.", "Too much data.", 413); } });
+app.use("/app/*", uploads); app.use("/s/*", small); app.use("/login", small); app.use("/signup", small); app.use("/invite/*", small); app.use("/mfa", small);
+
+app.route("/s/:slug", store);
+app.use("/app/*", language, sameOrigin, signedIn); app.use("/app", language, sameOrigin, signedIn);
+app.route("/app/customers", people);
+app.route("/app", sell); app.route("/app", goods); app.route("/app", shop);
+for (const p of ["/", "/signup", "/login", "/mfa", "/logout", "/invite/*"]) app.use(p, language, sameOrigin);
+app.route("/", pub);
+
+function fail(c: C, status: number, ar: string, en: string) {
+  const t = c.get("t") ?? ((a: string) => a), lang = c.get("lang") ?? "ar", msg = t(ar, en);
+  if (wantsJson(c)) return c.json({ error: msg }, status as any);
+  return c.html(<Html lang={lang} title={msg} css={[fontHref("IBM Plex Sans Arabic"), asset("panel.css")]} body="gate"><main><img src="/assets/icon.svg" alt="" width="56" height="56" /><h1>{msg}</h1><p><a class="btn" href={c.get("store") ? (c.get("base") || "") + "/" : "/"}>{t("ارجع للبداية", "Back to start")}</a></p></main></Html>, status as any);
+}
+app.notFound((c) => fail(c as any, 404, "الصفحة غير موجودة.", "This page does not exist."));
+app.onError((e, c) => {
+  if (e instanceof UserError) return fail(c as any, e.status, e.message, e.en);
+  // The person gets a plain message. Details stay in the server log, without personal data.
+  const id = Math.random().toString(36).slice(2, 8);
+  console.error(JSON.stringify({ at: new Date().toISOString(), id, method: c.req.method, path: c.req.path.replace(/\/(order|invite)\/[^/]+/, "/$1/…"), error: (e as any).code ? `${(e as any).code} ${e.message}` : e.stack }));
+  const known = (e as any).code === "23503" || (e as any).code === "23514" || (e as any).code === "23505";
+  return fail(c as any, known ? 409 : 500, known ? "القيم غير مقبولة. راجعها وجرّب مرة ثانية." : `صار خطأ عنّا، وما انحفظ شي. جرّب مرة ثانية. رمز الخطأ: ${id}`, known ? "These values are not accepted. Check them and try again." : `Something went wrong on our side and nothing was saved. Try again. Error code: ${id}`);
+});
