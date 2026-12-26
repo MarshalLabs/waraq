@@ -69,9 +69,31 @@ export async function saveHits() {
 
 // ── pictures ──
 const file = (tenant: string, id: string, small: boolean) => join(config.dataDir, "media", tenant, `${id}${small ? "-s" : ""}.webp`);
-export async function saveImage(db: Db, tenant: string, f: File): Promise<string> {
-  if (f.size > 8 * 1024 * 1024) throw new UserError("الصورة أكبر من 8 ميجا.", "The picture is larger than 8 MB.");
-  const input = Buffer.from(await f.arrayBuffer());
+/** Takes a plain background away: starts from the edges and stops at the object. Null when the background is not plain. */
+export async function cutOut(input: Buffer): Promise<Buffer | null> {
+  const { data: d, info } = await sharp(input, { limitInputPixels: 50_000_000 }).rotate().resize(1400, 1400, { fit: "inside", withoutEnlargement: true }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const { width: w, height: h } = info, edge: number[] = [];
+  for (let x = 0; x < w; x++) edge.push(x, (h - 1) * w + x); for (let y = 0; y < h; y++) edge.push(y * w, y * w + w - 1);
+  if (edge.some((i) => d[i * 4 + 3] < 200)) return edge.filter((i) => d[i * 4 + 3] < 200).length > edge.length / 2 ? sharp(d, { raw: { width: w, height: h, channels: 4 } }).png().toBuffer() : null; // already cut
+  const mid = [0, 1, 2].map((k) => edge.map((i) => d[i * 4 + k]).sort((a, b) => a - b)[edge.length >> 1]);
+  const far = (i: number) => Math.max(...[0, 1, 2].map((k) => Math.abs(d[i * 4 + k] - mid[k])));
+  if (edge.filter((i) => far(i) > 22).length > edge.length * 0.12) return null;
+  const out = new Uint8Array(w * h), todo = edge.filter((i) => far(i) <= 22); for (const i of todo) out[i] = 1;
+  while (todo.length) { const i = todo.pop()!, x = i % w; for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) if (j >= 0 && j < w * h && !out[j] && far(j) <= 22) { out[j] = 1; todo.push(j); } }
+  const kept = w * h - out.reduce((a, b) => a + b, 0); if (kept < w * h * 0.02 || kept > w * h * 0.97) return null;
+  const soft = await sharp(Buffer.from(out.map((v) => (v ? 0 : 255))), { raw: { width: w, height: h, channels: 1 } }).blur(0.8).toColourspace("b-w").raw().toBuffer();
+  for (let i = 0; i < w * h; i++) d[i * 4 + 3] = Math.max(0, Math.min(255, (soft[i] - 90) * 1.7));
+  return sharp(d, { raw: { width: w, height: h, channels: 4 } }).trim({ threshold: 1 }).png().toBuffer();
+}
+/** The strongest colour of a picture, used behind the product in some templates. */
+export async function mainColour(input: Buffer): Promise<string> {
+  const { data: d } = await sharp(input).rotate().resize(64, 64, { fit: "inside" }).ensureAlpha().raw().toBuffer({ resolveWithObject: true }), bins = new Map<number, number[]>();
+  for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 200) continue; const [r, g, b] = [d[i], d[i + 1], d[i + 2]], hi = Math.max(r, g, b), sat = hi ? (hi - Math.min(r, g, b)) / hi : 0, k = (r >> 5) * 64 + (g >> 5) * 8 + (b >> 5), v = bins.get(k) ?? [0, 0, 0, 0, 0]; const n = 0.15 + sat * (hi / 255); bins.set(k, [v[0] + n, v[1] + r, v[2] + g, v[3] + b, v[4] + 1]); }
+  const v = [...bins.values()].sort((a, b) => b[0] - a[0])[0]; return v ? "#" + v.slice(1, 4).map((n) => Math.round(n / v[4]).toString(16).padStart(2, "0")).join("") : "#e7e3da";
+}
+export async function saveImage(db: Db, tenant: string, f: File | Buffer): Promise<string> {
+  if (!Buffer.isBuffer(f) && f.size > 8 * 1024 * 1024) throw new UserError("الصورة أكبر من 8 ميجا.", "The picture is larger than 8 MB.");
+  const input = Buffer.isBuffer(f) ? f : Buffer.from(await f.arrayBuffer());
   const png = input.subarray(0, 4).toString("hex") === "89504e47", jpg = input.subarray(0, 3).toString("hex") === "ffd8ff", webp = input.subarray(0, 4).toString() === "RIFF" && input.subarray(8, 12).toString() === "WEBP";
   if (!png && !jpg && !webp) throw new UserError("استخدم صورة JPG أو PNG أو WebP.", "Use a JPG, PNG or WebP picture.");
   const n = (await db.one("select count(*) n from media"))!.n;

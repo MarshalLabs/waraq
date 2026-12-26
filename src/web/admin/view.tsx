@@ -11,20 +11,20 @@ export const icons = {
   stock: P("M4 20V9l8-5 8 5v11M8 20v-8h8v8M8 16h8"), purchases: P("M3 6h11v10H3zM14 10h4l3 3v3h-7M7 19a1.8 1.8 0 1 0 0-3.6A1.8 1.8 0 0 0 7 19zM17 19a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6z"), customers: P("M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 4.500a3.500 3.500 0 0 1 0 6.500M18 14.500c2.200.8 3.500 2.700 3.500 5.500"),
   store: P("M4 9l1.500-5h13L20 9M4 9v11h16V9M4 9c0 3 4 3 4 0 0 3 4 3 4 0 0 3 4 3 4 0 0 3 4 3 4 0M10 20v-5h4v5"), funnels: P("M4 5h16l-6 7v7l-4-2v-5z"), money: P("M3 6h18v12H3zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 9v6M18 9v6"), settings: P("M4 7h9M17 7h3M4 17h3M11 17h9M15 9.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5zM9 19.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z"),
 };
-type Nav = [href: string, key: keyof typeof icons, ar: string, en: string, perm: Permission];
+type Nav = [href: string, key: keyof typeof icons, ar: string, en: string, perm: Permission, group?: [string, string]];
 const NAV: Nav[] = [
   ["/app", "home", "الرئيسية", "Home", "home"], ["/app/orders", "orders", "الطلبات", "Orders", "orders"], ["/app/pos", "pos", "بيع مباشر", "Sell now", "pos"],
-  ["/app/products", "products", "المنتجات", "Products", "products"], ["/app/stock", "stock", "المخزون", "Stock", "stock"], ["/app/purchases", "purchases", "المشتريات", "Buying", "purchases"],
-  ["/app/customers", "customers", "الزبائن", "Customers", "customers"], ["/app/store", "store", "متجري", "My shop", "store"], ["/app/funnels", "funnels", "صفحات البيع", "Sales pages", "funnels"],
-  ["/app/money", "money", "الفلوس", "Money", "finance"], ["/app/settings", "settings", "الإعدادات", "Settings", "settings"],
+  ["/app/products", "products", "المنتجات", "Products", "products", ["البضاعة", "Goods"]], ["/app/stock", "stock", "المخزون", "Stock", "stock"], ["/app/purchases", "purchases", "المشتريات", "Buying", "purchases"],
+  ["/app/customers", "customers", "الزبائن", "Customers", "customers", ["الناس والمتجر", "People and shop"]], ["/app/store", "store", "متجري", "My shop", "store"], ["/app/funnels", "funnels", "صفحات البيع", "Sales pages", "funnels"],
+  ["/app/money", "money", "الفلوس", "Money", "finance", ["المكتب", "Office"]], ["/app/settings", "settings", "الإعدادات", "Settings", "settings"],
 ];
 
-export function Panel({ c, title, on, actions, wide, children }: { c: C; title: string; on: string; actions?: Child; wide?: boolean; children?: Child }) {
+export function Panel({ c, title, on, actions, wide, fonts = [], children }: { c: C; title: string; on: string; actions?: Child; wide?: boolean; fonts?: string[]; children?: Child }) {
   const s = c.get("session"), { t, lang } = c.var, msg = flash(c), items = NAV.filter((n) => can(s.role!, n[4])), bar = items.filter((n) => ["home", "orders", "pos", "products"].includes(n[1]));
   const Item = ([href, key, ar, en]: Nav) => <a href={href} aria-current={on === key ? "page" : undefined}>{icons[key]}<span>{t(ar, en)}</span></a>;
-  return <Html lang={lang} title={`${title} | ${s.tenantName}`} css={[fontHref("IBM Plex Sans Arabic"), asset("panel.css")]} js={[asset("panel.js")]} body={wide ? "panel wide" : "panel"}>
+  return <Html lang={lang} title={`${title} | ${s.tenantName}`} css={[fontHref("IBM Plex Sans Arabic"), ...new Set(["Aref Ruqaa", ...fonts].map(fontHref)), asset("panel.css")]} js={[asset("panel.js")]} body={wide ? "panel wide" : "panel"}>
     <a class="skip" href="#main">{t("انتقل للمحتوى", "Skip to content")}</a>
-    <aside class="side" id="menu"><a class="logo" href="/app"><img src="/assets/icon.svg" alt="" width="34" height="34" /><span>{s.tenantName}</span></a><nav aria-label={t("القائمة", "Menu")}>{items.map(Item)}</nav>
+    <aside class="side" id="menu"><a class="logo" href="/app"><img src="/assets/icon.svg" alt="" width="34" height="34" /><span>{s.tenantName}</span></a><nav aria-label={t("القائمة", "Menu")}>{items.map((n, i) => <>{n[5] && i > 0 && <p>{t(...n[5])}</p>}{Item(n)}</>)}</nav>
       <div class="me"><a href="/app/account"><b>{s.userName}</b><small>{t(...roleName[s.role!])}</small></a><a href={`?lang=${lang === "ar" ? "en" : "ar"}`}>{lang === "ar" ? "English" : "عربي"}</a><F c={c} action="/logout"><button class="link">{t("خروج", "Log out")}</button></F></div></aside>
     <main id="main"><header class="top"><h1>{title}</h1><div class="actions">{actions}</div></header>{msg && <p class="flash" role="status">{msg}</p>}{children}</main>
     <nav class="bar" aria-label={t("تنقّل سريع", "Quick menu")}>{bar.map(Item)}<a href="#menu" data-menu>{P("M4 7h16M4 12h16M4 17h16")}<span>{t("المزيد", "More")}</span></a></nav></Html>;

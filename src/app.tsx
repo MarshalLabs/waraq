@@ -44,8 +44,8 @@ app.use(async (c, next) => {
 app.get("/healthz", async (c) => { await rawAppPool.query("select 1"); return c.text("ok"); });
 app.route("/assets", assets);
 
-const uploads = bodyLimit({ maxSize: 9 * 1024 * 1024, onError: () => { throw new UserError("الملف كبير.", "The file is too large.", 413); } }), small = bodyLimit({ maxSize: 256 * 1024, onError: () => { throw new UserError("البيانات كبيرة.", "Too much data.", 413); } });
-app.use("/app/*", uploads); app.use("/s/*", small); app.use("/login", small); app.use("/signup", small); app.use("/invite/*", small); app.use("/mfa", small);
+const gallery = bodyLimit({ maxSize: 40 * 1024 * 1024, onError: () => { throw new UserError("الصور كبيرة. ارفعها على دفعتين.", "The pictures are too large. Upload them in two parts.", 413); } }), uploads = bodyLimit({ maxSize: 9 * 1024 * 1024, onError: () => { throw new UserError("الملف كبير.", "The file is too large.", 413); } }), small = bodyLimit({ maxSize: 256 * 1024, onError: () => { throw new UserError("البيانات كبيرة.", "Too much data.", 413); } });
+app.use("/app/products/*", gallery); app.use("/app/*", async (c, next) => c.req.path.startsWith("/app/products/") ? next() : uploads(c, next)); app.use("/s/*", small); app.use("/login", small); app.use("/signup", small); app.use("/invite/*", small); app.use("/mfa", small);
 
 app.route("/s/:slug", store);
 app.use("/app/*", language, sameOrigin, signedIn); app.use("/app", language, sameOrigin, signedIn);

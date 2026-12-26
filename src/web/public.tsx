@@ -1,3 +1,6 @@
+import { Landing } from "./landing.tsx";
+import { storeUrl } from "./admin/shop.tsx";
+import { config } from "../config.ts";
 import { Hono } from "hono";
 import * as auth from "../core/auth.ts";
 import { UserError, oneOf, required, str } from "../core/util.ts";
@@ -11,19 +14,25 @@ import { Field } from "./admin/view.tsx";
 import type { Child } from "hono/jsx";
 
 export const pub = new Hono<Env>();
-const Page = ({ c, title, cls, children }: { c: C; title: string; cls: string; children?: Child }) => <Html lang={c.var.lang} title={title} css={[fontHref("IBM Plex Sans Arabic"), asset("panel.css")]} js={[asset("panel.js")]} body={cls}>{children}</Html>;
+const Page = ({ c, title, cls, children }: { c: C; title: string; cls: string; children?: Child }) => <Html lang={c.var.lang} title={title} css={[fontHref("IBM Plex Sans Arabic"), fontHref("Aref Ruqaa"), asset("panel.css")]} js={[asset("panel.js")]} body={cls}>{children}</Html>;
 const Box = ({ c, title, children }: { c: C; title: string; children?: Child }) => <Page c={c} title={`${title} | Kolshi`} cls="gate"><main><a class="logo" href="/"><img src="/assets/icon.svg" alt="" width="40" height="40" /><span>{c.var.t("كلشي", "Kolshi")}</span></a><h1>{title}</h1>{children}<p class="alt"><a href={`?lang=${c.var.lang === "ar" ? "en" : "ar"}`}>{c.var.lang === "ar" ? "English" : "عربي"}</a></p></main></Page>;
 const Err = () => <p class="err" role="alert" hidden></p>;
 
-pub.get("/", (c) => { const { t } = c.var; return c.html(<Page c={c} title={t("كلشي | متجرك وحساباتك وزبائنك بمكان واحد", "Kolshi | Your shop, books and customers in one place")} cls="land"><header><a class="logo" href="/"><img src="/assets/icon.svg" alt="" width="38" height="38" /><span>{t("كلشي", "Kolshi")}</span></a><nav><a href={`?lang=${c.var.lang === "ar" ? "en" : "ar"}`}>{c.var.lang === "ar" ? "English" : "عربي"}</a><a href="/login">{t("دخول", "Log in")}</a><a class="btn" href="/signup">{t("ابدأ مجانًا", "Start free")}</a></nav></header>
-  <main><section class="top"><h1>{t("متجرك وحساباتك وزبائنك، بمكان واحد", "Your shop, your books and your customers, in one place")}</h1><p>{t("الزبون بيطلب، والمخزون والفاتورة والربح بيتحدّثوا لحالهم.", "A buyer orders. Stock, invoice and profit update by themselves.")}</p><a class="btn big" href="/signup">{t("افتح متجرك", "Open your shop")}</a></section>
-  <section class="flow3">{[[t("بيع", "Sell"), t("متجر جاهز وصفحات بيع للإعلانات، وكاشير للمحل.", "A ready shop, sales pages for your ads and a counter for your store.")], [t("اعرف ربحك", "Know your profit"), t("كل طلب بيتسجّل بالمخزون والحسابات، وبتعرف مين ماسك كاشك.", "Every order goes into stock and the books, and you see who holds your cash.")], [t("رجّع زبائنك", "Bring buyers back"), t("مين وفي، مين غاب، ومين بيرفض الاستلام قبل ما تشحنله.", "Who is loyal, who went quiet and who refuses deliveries, before you ship.")]].map(([a, b]) => <div><h2>{a}</h2><p>{b}</p></div>)}</section>
-  <section><h2>{t("12 قالب، واحد إلك", "12 templates, one of them is yours")}</h2><div class="swatches">{THEMES.map((x) => <div class="sw"><img src={imageUrl(SHOPS[x.id].items[0].image, "", 480)} alt="" width="200" height="200" loading="lazy" /><strong>{t(...x.name)}</strong><small>{t(...x.fits)}</small></div>)}</div></section></main></Page>); });
+/** Links to the sample shops appear only where those shops exist (the demo site). */
+const DEMO: Record<string, string> = { oud: "layl", waraq: "maktabti" }; let samples: Promise<Set<string>> | null = null;
+pub.get("/", async (c) => {
+  samples ??= Promise.all(THEMES.map(async (x) => ((await auth.tenantBySlug(DEMO[x.id] ?? x.id)) ? x.id : ""))).then((l) => new Set(l.filter(Boolean)));
+  const have = config.demo ? await samples : new Set<string>(); return c.html(<Landing c={c} demo={(id) => (have.has(id) ? storeUrl(DEMO[id] ?? id) : "")} />);
+});
 
-pub.get("/signup", (c) => { const { t } = c.var; return c.html(<Box c={c} title={t("افتح متجرك", "Open your shop")}><form method="post" action="/signup" data-ajax class="stack">
-  <Field label={t("اسم المتجر", "Shop name")}><input name="shop" required maxlength={80} autofocus /></Field><Field label={t("رابط المتجر بالإنجليزي", "Shop address in English letters")} hint={t("حروف صغيرة وأرقام، مثل: my-shop", "Small letters and numbers, such as: my-shop")}><input name="slug" required pattern="[a-z0-9][a-z0-9\-]{1,38}[a-z0-9]" dir="ltr" autocapitalize="none" /></Field>
+/** Arabic letters to a web address: "محل سارة" becomes "mhl-sara". The owner can change it. */
+const LATIN: Record<string, string> = { ا: "a", أ: "a", إ: "e", آ: "a", ب: "b", ت: "t", ث: "th", ج: "j", ح: "h", خ: "kh", د: "d", ذ: "th", ر: "r", ز: "z", س: "s", ش: "sh", ص: "s", ض: "d", ط: "t", ظ: "z", ع: "a", غ: "gh", ف: "f", ق: "q", ك: "k", ل: "l", م: "m", ن: "n", ه: "h", ة: "a", و: "o", ي: "i", ى: "a", ئ: "e", ؤ: "o", ء: "" };
+export const slugFor = (name: string) => [...name.toLowerCase()].map((l) => LATIN[l] ?? l).join("").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 36);
+async function freeAddress(name: string) { const base = slugFor(name).padEnd(3, "0"); if (!RESERVED.has(base) && !(await auth.tenantBySlug(base))) return base; for (let i = 2; i < 60; i++) if (!(await auth.tenantBySlug(`${base}-${i}`))) return `${base}-${i}`; return ""; }
+pub.get("/signup", async (c) => { const { t } = c.var, shop = (c.req.query("shop") ?? "").trim().slice(0, 40), pickd = THEMES.some((x) => x.id === c.req.query("theme")) ? c.req.query("theme") : THEMES[0].id, slug = shop ? await freeAddress(shop) : ""; return c.html(<Box c={c} title={t("افتح متجرك", "Open your shop")}><form method="post" action="/signup" data-ajax class="stack">
+  <Field label={t("اسم المتجر", "Shop name")}><input name="shop" required maxlength={80} value={shop} autofocus={!shop} /></Field><Field label={t("رابط المتجر بالإنجليزي", "Shop address in English letters")} hint={t("حروف صغيرة وأرقام، مثل: my-shop", "Small letters and numbers, such as: my-shop")}><input name="slug" required pattern="[a-z0-9][a-z0-9\-]{1,38}[a-z0-9]" dir="ltr" autocapitalize="none" value={slug} /></Field>
   <Field label={t("وين بتبيع؟", "Where do you sell?")}><select name="place">{[["JO-JOD", t("الأردن (دينار)", "Jordan (JOD)")], ["PS-ILS", t("فلسطين (شيكل)", "Palestine (ILS)")], ["PS-JOD", t("فلسطين (دينار)", "Palestine (JOD)")], ["SA-SAR", t("السعودية (ريال)", "Saudi Arabia (SAR)")], ["AE-AED", t("الإمارات (درهم)", "UAE (AED)")], ["EG-EGP", t("مصر (جنيه)", "Egypt (EGP)")]].map(([v, l]) => <option value={v}>{l}</option>)}</select></Field>
-  <fieldset class="picks"><legend>{t("شو بتبيع؟ بنجهّز قالب مناسب.", "What do you sell? We set up a matching template.")}</legend>{THEMES.map((x, i) => <label><input type="radio" name="theme" value={x.id} checked={i === 0} /><span><img src={imageUrl(SHOPS[x.id].items[0].image, "", 480)} alt="" width="80" height="80" />{t(...x.fits)}</span></label>)}</fieldset>
+  <fieldset class="picks"><legend>{t("شو بتبيع؟ بنجهّز قالب مناسب.", "What do you sell? We set up a matching template.")}</legend>{THEMES.map((x, i) => <label><input type="radio" name="theme" value={x.id} checked={x.id === pickd} /><span><img src={imageUrl(SHOPS[x.id].items[0].image, "", 480)} alt="" width="80" height="80" />{t(...x.fits)}</span></label>)}</fieldset>
   <Field label={t("اسمك", "Your name")}><input name="name" required minlength={2} maxlength={80} autocomplete="name" /></Field><Field label={t("بريدك", "Your email")}><input name="email" type="email" required dir="ltr" autocomplete="email" /></Field><Field label={t("كلمة المرور", "Password")} hint={t("12 حرف على الأقل. جملة قصيرة أسهل للحفظ.", "At least 12 characters. A short sentence is easier to remember.")}><input name="password" type="password" required minlength={12} autocomplete="new-password" /></Field><Err /><button class="btn big">{t("افتح المتجر", "Open my shop")}</button></form><p class="alt">{t("عندك حساب؟", "Have an account?")} <a href="/login">{t("ادخل", "Log in")}</a></p></Box>); });
 const RESERVED = new Set("www app api admin panel mail login shop store help support status static assets cdn kolshi test".split(" "));
 pub.post("/signup", async (c) => {

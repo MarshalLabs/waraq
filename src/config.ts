@@ -15,6 +15,8 @@ if (prod && !process.env.STORE_DOMAIN) throw new Error("STORE_DOMAIN is required
 
 export const config = {
   prod, secret, origin,
+  /** The demo site links to the sample shops. */
+  demo: process.env.DEMO === "1",
   port: Number(process.env.PORT ?? 4000),
   appUrl: need("DATABASE_APP_URL"),
   authUrl: need("DATABASE_AUTH_URL"),

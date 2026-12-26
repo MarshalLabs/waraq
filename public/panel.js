@@ -67,7 +67,7 @@ if (pos) {
 const sec = $("#sections");
 if (sec) {
   const box = $(".secs"), note = $(".saved"), view = $("#preview"); let timer, last;
-  const read = () => [...box.children].map((s) => { const o = { type: s.dataset.type }; $$("[data-f]", s).forEach((i) => { if (i.dataset.f !== "image" || i.value) o[i.dataset.f] = i.value; }); return o; });
+  const read = () => [...box.children].map((s) => { const o = { type: s.dataset.type }; $$("[data-f]", s).forEach((i) => { if (i.dataset.f !== "image" || i.value) o[i.dataset.f] = i.value; }); $$("[data-json]", s).forEach((i) => (o[i.dataset.json] = JSON.parse(i.value))); return o; });
   const save = async () => { note.textContent = note.dataset.wait; sec.sections.value = JSON.stringify(read()); try { const r = await send(sec); note.textContent = r.ok ? note.dataset.ok : r.error; if (r.ok) view.src = view.src; } catch { note.textContent = offline; } };
   const soon = () => { clearTimeout(timer); timer = setTimeout(() => (last = save()), 700); };
   box.addEventListener("input", (e) => { if (!e.target.matches("[data-upload]")) soon(); });
