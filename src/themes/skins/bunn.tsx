@@ -1,6 +1,6 @@
 /** Bunn. Coffee people choose by taste, not by country. Posters pull them in, the taste map decides, and the recipe makes sure the cup is good. */
 import type { Row } from "../../db.ts";
-import { BigPrice, Brand, Buy, CartLink, Contact, Facts, Faq, Img, L, LangLink, Legal, Links, Menu, Nothing, Paras, Price, SearchBox, Sorter, cash, go, nameOf, num, pairs, source, spec, storyText, tint, to, vars, type Ctx, type Skin } from "../kit.tsx";
+import { BigPrice, Brand, Buy, CartLink, Contact, Facts, Faq, Img, L, LangLink, Legal, Links, Menu, Nothing, Paras, Price, SearchBox, Sorter, cash, go, nameOf, num, pairs, source, spec, storyText, tint, to, vars, word, type Ctx, type Skin } from "../kit.tsx";
 
 const fit = (x: Ctx, name: string, k = 150, max = 24) => vars(x, { fs: `${Math.min(max, k / Math.max(4, [...name].length)).toFixed(2)}cqw` });
 const Poster = ({ x, p, kind, h = "h2" }: { x: Ctx; p: Row; kind: string; h?: "h2" | "h3" }) => { const H = h, name = nameOf(x, p), notes = spec(x, p, "notes").split(/[،,]/).map((n) => n.trim()).filter(Boolean); return <article class={`poster ${kind} ${tint(x, p, "#e4570f")}`}><a href={to(x, p)}><H class={fit(x, name, kind === "wide" ? 88 : 118, kind === "wide" ? 17 : 27)}>{name}</H><span class="bag"><Img x={x} src={p.image} sizes={kind === "wide" ? "50vw" : "36vw"} /></span><ul>{notes.map((n) => <li>{n}</li>)}</ul><span class="foot1"><span>{spec(x, p, "origin")}</span><Price x={x} p={p} /></span></a></article>; };
@@ -33,7 +33,7 @@ export const bunn: Skin = {
     const { p, first } = d, name = nameOf(x, p), notes = spec(x, p, "notes").split(/[،,]/).map((n) => n.trim()).filter(Boolean), roast = num(p, "roast");
     return <><article class={`cup ${tint(x, p, "#e4570f")}`}><h1 class={fit(x, name, 165, 34)}>{name}</h1><div class="bag"><Img x={x} src={p.image} alt={name} sizes="(max-width:900px) 80vw, 40vw" now /></div>
       <div class="left"><p class="origin">{spec(x, p, "origin")}</p><ul>{notes.map((n) => <li>{n}</li>)}</ul>{roast && <p class="roast"><span>{x.t("التحميص", "Roast")}</span>{[1, 2, 3, 4, 5].map((i) => <i class={i <= roast ? "on" : ""}></i>)}<b class="skip2">{roast}/5</b></p>}</div>
-      <div class="deal"><div class="body"><Paras text={L(x, p, "body")} /></div><BigPrice x={x} v={first} /><Buy x={x} d={d} legend={p.option_name ? x.t(`${p.option_name}: شو بتستخدم؟`, `${p.option_name}: what do you brew with?`) : undefined} /><Facts x={x} d={d} /></div></article>
+      <div class="deal"><div class="body"><Paras text={L(x, p, "body")} /></div><BigPrice x={x} v={first} /><Buy x={x} d={d} legend={p.option_name ? x.t(`${p.option_name}: شو بتستخدم؟`, `${word("en", p.option_name)}: what do you brew with?`) : undefined} /><Facts x={x} d={d} /></div></article>
       <Brew x={x} />
       {d.more.length > 0 && <div class="posters three">{d.more.slice(0, 3).map((m) => <Poster x={x} p={m} kind="tall" />)}</div>}</>;
   },

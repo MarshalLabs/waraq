@@ -94,7 +94,7 @@ if (pos) {
 // quotes: more lines, and the normal price as a start
 const ql = $("#qlines");
 if (ql) {
-  $("[data-addline]").addEventListener("click", () => { const n = ql.lastElementChild.cloneNode(true), i = ql.children.length; $$("[name]", n).forEach((x) => { x.name = x.name.replace(/^l\d+/, `l${i}`); x.value = x.name.endsWith("_q") ? "1" : ""; }); ql.append(n); $("select", n).focus(); });
+  $("[data-addq]").addEventListener("click", () => { const n = ql.lastElementChild.cloneNode(true), i = ql.children.length; $$("[name]", n).forEach((x) => { x.name = x.name.replace(/^l\d+/, `l${i}`); x.value = x.name.endsWith("_q") ? "1" : ""; }); ql.append(n); $("select", n).focus(); });
   ql.addEventListener("change", (e) => { if (e.target.matches("[data-price]")) $("[name$=_p]", e.target.closest(".qline")).value = e.target.selectedOptions[0].dataset.p ?? ""; });
 }
 $$("[data-copy]").forEach((i) => i.addEventListener("focus", () => i.select()));
@@ -113,3 +113,4 @@ if (sec) {
   // Publishing waits for the last change to be saved.
   $('form[action$="/store/live"]').addEventListener("submit", async (e) => { if (e.target.dataset.go) return; e.preventDefault(); e.stopImmediatePropagation(); clearTimeout(timer); await last; await save(); e.target.dataset.go = 1; e.target.requestSubmit(); }, true);
 }
+document.querySelector(".tabs [aria-current]")?.scrollIntoView({ block: "nearest", inline: "center" });

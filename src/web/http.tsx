@@ -85,6 +85,11 @@ export const db = <R,>(c: C, fn: (db: Db) => Promise<R>) => { const s = c.get("s
 export const cash = (c: C, v: number, full = false) => money(v, c.get("session").currency, c.get("lang"), full);
 
 export const pick = (lang: Lang, row: any, field: string): string => (lang === "en" && row[field + "_en"]) || row[field + "_ar"] || "";
+/** Owners write options once, in Arabic. An English visitor gets the usual words in English and everything else as it was written. */
+const WORDS: [RegExp, string][] = ([["عيّ?نة", "Sample"], ["مل", "ml"], ["لتر", "L"], ["غم|غرام", "g"], ["كغم?|كيلو", "kg"], ["سم", "cm"], ["المقاس|مقاس", "Size"], ["الحجم|حجم", "Size"], ["اللون|لون", "Color"], ["الطحنة|طحنة", "Grind"], ["حب", "Whole beans"], ["غلّ?اية", "Pot"], ["فلتر", "Filter"], ["إسبريسو", "Espresso"],
+  ["أسود", "Black"], ["أبيض", "White"], ["أحمر", "Red"], ["أزرق", "Blue"], ["أخضر", "Green"], ["أصفر", "Yellow"], ["رمادي", "Grey"], ["بيج", "Beige"], ["بني|بنّي", "Brown"], ["زهري", "Pink"], ["ذهبي", "Gold"], ["فضي", "Silver"], ["صغير", "Small"], ["وسط", "Medium"], ["كبير", "Large"]] as const)
+  .map(([a, e]) => [new RegExp(`(?<![\\p{L}\\p{M}])(?:${a})(?![\\p{L}\\p{M}])`, "gu"), e]);
+export const word = (lang: Lang, s: string | null | undefined): string => lang === "en" ? WORDS.reduce((v, [a, e]) => v.replace(a, e), s ?? "") : s ?? "";
 /** An uploaded picture, or one that ships with a sample shop. Anything else gets the neutral placeholder. */
 export function imageUrl(ref: string | null | undefined, base: string, w = 0): string {
   const small = w > 0 && w <= 480;

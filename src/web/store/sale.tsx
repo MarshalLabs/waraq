@@ -7,7 +7,7 @@ import { decimals, notFound, parseMoney } from "../../core/util.ts";
 import { placeOrder } from "../../modules/orders.ts";
 import { hit } from "../../modules/store.ts";
 import { I, Img, L, Paras, cash, nameOf, pairs, pics, tint, vars, type Ctx } from "../../themes/kit.tsx";
-import { cookieOpts, done, fmtDate, form, type C, type Env } from "../http.tsx";
+import { cookieOpts, done, fmtDate, form, word, type C, type Env } from "../http.tsx";
 import { int } from "../../core/util.ts";
 import { canPay } from "../../modules/pay.ts";
 import { Layout, OrderFields, PayWays } from "./view.tsx";
@@ -53,7 +53,7 @@ function Order({ s, cards }: { s: Sale; cards?: boolean }) {
   return <form method="post" action={`${x.base}/f/${encodeURIComponent(f.slug)}`} data-ajax id="order" class="s-form"><h2>{t("وين نوصّله؟", "Where do we bring it?")}</h2><input type="hidden" name="v" value={v} />
     {!cards && offers.length > 1 && <fieldset class="zones"><legend>{t("كم قطعة؟", "How many?")}</legend>{offers.map((o, i) => <label class="pickone"><Radio s={s} i={i} /><span>{count(x, o.qty)}{saved(s, o) > 0 && <small> {t(`أوفر بـ ${cash(x, saved(s, o))}`, `save ${cash(x, saved(s, o))}`)}</small>}</span><b>{cash(x, o.price)}</b></label>)}</fieldset>}
     {!cards && offers.length === 1 && <input type="radio" name="offer" value="0" checked hidden data-amount={offers[0].price} />}
-    {s.opts.length > 1 && <fieldset class="opts"><legend>{f.option_name || t("اختر", "Choose")}</legend><div>{s.opts.map((o) => <label><input type="radio" name="variant" value={o.id} required checked={o.id === s.opts.find((k) => k.free > 0)?.id} disabled={o.free <= 0} /><span>{o.title}</span></label>)}</div></fieldset>}
+    {s.opts.length > 1 && <fieldset class="opts"><legend>{word(x.lang, f.option_name) || t("اختر", "Choose")}</legend><div>{s.opts.map((o) => <label><input type="radio" name="variant" value={o.id} required checked={o.id === s.opts.find((k) => k.free > 0)?.id} disabled={o.free <= 0} /><span>{word(x.lang, o.title)}</span></label>)}</div></fieldset>}
     <OrderFields x={x} zones={zones} />
     {bump && <label class="s-bump"><input type="checkbox" name="bump" value="1" data-amount={f.bump_price} /><Img x={x} src={bump.image} sizes="96px" /><span><strong>{t("ضيف معه", "Add")} {nameOf(x, bump)}</strong><small>{cash(x, f.bump_price)}{bump.price > f.bump_price && <s>{cash(x, bump.price)}</s>}{t("، بنفس التوصيلة", ", in the same delivery")}</small></span></label>}
     <PayWays x={x} card={s.card} />

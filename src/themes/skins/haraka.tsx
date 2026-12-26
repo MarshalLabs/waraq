@@ -1,11 +1,11 @@
 /** Haraka. One product, one colour, one screen. The size is picked right there, so the shortest way to buy is one tap. */
 import type { Row } from "../../db.ts";
-import { Brand, BigPrice, Buy, CartLink, Contact, Facts, Faq, Img, L, Legal, Links, Menu, Nothing, Paras, Price, Quick, SearchBox, Sorter, cash, go, nameOf, off, pairs, pics, source, spec, storyText, tint, to, vars, type Ctx, type Skin } from "../kit.tsx";
+import { Brand, BigPrice, Buy, CartLink, Contact, Facts, Faq, Img, L, Legal, Links, Menu, Nothing, Paras, Price, Quick, SearchBox, Sorter, cash, go, nameOf, off, pairs, pics, source, spec, storyText, tint, to, vars, word, type Ctx, type Skin } from "../kit.tsx";
 
 /** Big enough to fill the width, whatever the length of the name. */
 const giant = (x: Ctx, name: string) => vars(x, { fs: `${Math.min(34, 165 / Math.max(4, [...name].length)).toFixed(2)}vw` });
 const Sizes = ({ x, p, vs }: { x: Ctx; p: Row; vs: Row[] }) => vs.length > 1
-  ? <div class="sizes" role="group" aria-label={p.option_name || x.t("المقاس", "Size")}><span>{p.option_name || x.t("المقاس", "Size")}</span>{vs.slice(0, 8).map((v) => <Quick x={x} p={p} v={v} label={v.title} />)}</div>
+  ? <div class="sizes" role="group" aria-label={word(x.lang, p.option_name) || x.t("المقاس", "Size")}><span>{word(x.lang, p.option_name) || x.t("المقاس", "Size")}</span>{vs.slice(0, 8).map((v) => <Quick x={x} p={p} v={v} label={word(x.lang, v.title)} />)}</div>
   : <div class="sizes one"><Quick x={x} p={p} /></div>;
 const Tag = ({ x, p }: { x: Ctx; p: Row }) => p.free <= 0 ? <b class="flag">{x.t("خلص", "Sold out")}</b> : off(p) ? <b class="flag"><bdi>{off(p)}%-</bdi></b> : null;
 
@@ -44,7 +44,7 @@ export const haraka: Skin = {
     return <><section class={`stage ${tint(x, p, "#e6e6e1")}`}>
       <div class="see"><p class={`giant ${giant(x, name)}`} aria-hidden="true">{name}</p><div class="main"><Img x={x} src={p.image} alt={name} sizes="(max-width:900px) 100vw, 64vw" now cls="big" /></div>
         {shots.length > 1 && <div class="film" role="group" aria-label={x.t("صور المنتج", "Product pictures")}>{shots.map((s, i) => <button type="button" data-show={i} aria-pressed={i === 0 ? "true" : "false"} aria-label={x.t(`صورة ${i + 1}`, `Picture ${i + 1}`)}><Img x={x} src={s} sizes="140px" /></button>)}</div>}</div>
-      <div class="deal"><h1>{name}</h1><BigPrice x={x} v={first} /><Buy x={x} d={d} noqty add={x.t("ضيفها للسلة", "Add to cart")} legend={p.option_name ? x.t(`اختر ${p.option_name}`, `Choose: ${p.option_name}`) : undefined} /><Facts x={x} d={d} /></div>
+      <div class="deal"><h1>{name}</h1><BigPrice x={x} v={first} /><Buy x={x} d={d} noqty add={x.t("ضيفها للسلة", "Add to cart")} legend={p.option_name ? x.t(`اختر ${p.option_name}`, `Choose: ${word("en", p.option_name)}`) : undefined} /><Facts x={x} d={d} /></div>
     </section>
       <section class="told"><div class="say"><Paras text={L(x, p, "body")} /></div><dl>{mw ? <div><dd><b>{mw[1]}</b> {mw[2]}</dd><dt>{x.t("وزن الفردة", "One shoe weighs")}</dt></div> : w && <div><dd><b class="w">{w}</b></dd><dt>{x.t("الوزن", "Weight")}</dt></div>}{use && <div><dd><b class="w">{use}</b></dd><dt>{x.t("معمولة لـ", "Made for")}</dt></div>}</dl></section>
       {d.more.length > 0 && <section class="next"><h2>{x.t("أو هدول", "Or these")}</h2><div class="belt">{d.more.map((m) => <a href={to(x, m)} class={tint(x, m, "#e6e6e1")}><Img x={x} src={m.image} sizes="40vw" /><strong>{nameOf(x, m)}</strong><span>{cash(x, m.price)}</span></a>)}</div></section>}

@@ -3,7 +3,8 @@ import { readFileSync } from "node:fs";
 import type { Child } from "hono/jsx";
 import type { Row } from "../db.ts";
 import { money } from "../core/util.ts";
-import { imageUrl, pick, whatsapp, type C, type Lang } from "../web/http.tsx";
+export { word } from "../web/http.tsx";
+import { imageUrl, pick, whatsapp, word, type C, type Lang } from "../web/http.tsx";
 import { SECTION_NAMES, readable, type Section, type Theme } from "./index.ts";
 
 export { imageUrl, pick, readable, SECTION_NAMES };
@@ -84,7 +85,7 @@ export const Stepper = ({ x, name = "qty", value = 1, min = 1, attrs = {} }: { x
 export function Buy({ x, d, legend, add, children, noqty }: { x: Ctx; d: ProductData; legend?: string; add?: string; children?: Child; noqty?: boolean }) {
   const { t } = x, { vs, first } = d;
   return <form method="post" action={go(x, "/cart")} data-ajax data-stay class="buyform" id="buy">
-    {vs.length > 1 ? <fieldset class="opts"><legend>{legend ?? (d.p.option_name || t("اختر", "Choose"))}</legend><div>{vs.map((v) => <label><input type="radio" name="variant" value={v.id} checked={v.id === first.id} disabled={v.free <= 0} data-price={cash(x, v.price)} data-old={v.compare_at ? cash(x, v.compare_at) : ""} /><span>{v.title}</span></label>)}</div></fieldset> : <input type="hidden" name="variant" value={first.id} />}
+    {vs.length > 1 ? <fieldset class="opts"><legend>{legend ?? (word(x.lang, d.p.option_name) || t("اختر", "Choose"))}</legend><div>{vs.map((v) => <label><input type="radio" name="variant" value={v.id} checked={v.id === first.id} disabled={v.free <= 0} data-price={cash(x, v.price)} data-old={v.compare_at ? cash(x, v.compare_at) : ""} /><span>{word(x.lang, v.title)}</span></label>)}</div></fieldset> : <input type="hidden" name="variant" value={first.id} />}
     {children}
     {d.any ? <div class="add">{!noqty && <Stepper x={x} />}<button class="btn">{add ?? t("أضف للسلة", "Add to cart")}</button><button class="btn ghost" name="now" value="1">{t("اطلب الآن", "Order now")}</button></div> : <p class="soldout">{t("خلص حاليًا. احكي معنا ومنخبرك لما يرجع.", "Sold out for now. Talk to us and we tell you when it is back.")}</p>}
     <p class="err" role="alert" hidden></p></form>;
