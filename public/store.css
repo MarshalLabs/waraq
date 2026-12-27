@@ -65,3 +65,4 @@ table{width:100%;border-collapse:collapse}th,td{text-align:start;padding:12px 8p
 @view-transition{navigation:auto}::view-transition-old(root),::view-transition-new(root){animation-duration:.22s}
 @media(prefers-reduced-motion:no-preference){@supports(animation-timeline:view()){.sct:nth-child(n+3)>:is(section,div,nav){animation:rise linear both;animation-timeline:view();animation-range:entry 0% entry 34%}@keyframes rise{from{opacity:.25;translate:0 46px}}}}
 [data-panel] .sct>*{animation:none!important}html:has([data-panel]){scrollbar-gutter:auto}
+.sorter{min-width:0}.sorter select{max-width:100%}

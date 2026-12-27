@@ -134,7 +134,7 @@ $$("[data-add]").forEach((b) => {
   let from, ghost;
   b.addEventListener("pointerdown", (e) => { if (e.button || e.pointerType === "touch") return; from = [e.clientX, e.clientY]; b.setPointerCapture(e.pointerId); });
   b.addEventListener("pointermove", (e) => {
-    if (!from) return; if (!ghost) { if (Math.hypot(e.clientX - from[0], e.clientY - from[1]) < 8) return; ghost = b.cloneNode(true); ghost.className = "ghost"; document.body.append(ghost); shield.hidden = false; document.body.classList.add("dragging"); }
+    if (!from) return; if (!ghost) { if (Math.hypot(e.clientX - from[0], e.clientY - from[1]) < 8) return; ghost = b.cloneNode(true); ghost.className = "lifted"; document.body.append(ghost); shield.hidden = false; document.body.classList.add("dragging"); }
     ghost.style.translate = `${e.clientX}px ${e.clientY}px`; const r = frame.getBoundingClientRect(), inside = e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom; spot = -1; tell(inside ? { over: (e.clientY - view.getBoundingClientRect().top) / zoom } : { over: null });
   });
   const end = (e) => { if (!from) return; from = null; if (!ghost) return; ghost.remove(); ghost = null; shield.hidden = true; document.body.classList.remove("dragging"); b.dataset.skip = 1; setTimeout(() => delete b.dataset.skip, 50); if (e.type === "pointerup") tell({ drop: b.dataset.add }); else tell({ over: null }); };
