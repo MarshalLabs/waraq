@@ -1,4 +1,5 @@
 /** The public site around the first page: templates, what it does, prices and picture credits. One menu everywhere. */
+import { Logo } from "./logo.tsx";
 import type { Child } from "hono/jsx";
 import { Html, type C } from "./http.tsx";
 import { asset, fontHref } from "./assets.ts";
@@ -16,11 +17,11 @@ export function Shell({ c, title, desc, on, fonts = [], js, children }: { c: C; 
   const links = MENU.map(([h, n]) => <a href={h} aria-current={h === on ? "page" : undefined}>{t(...n)}</a>);
   return <Html lang={lang} title={`${title} | ${t("ورق", "Waraq")}`} bar="#ffffff" css={[...new Set(["IBM Plex Sans Arabic", "Alexandria", ...fonts])].map(fontHref).concat(asset("site.css"))} js={js ? [asset(js)] : []} head={<meta name="description" content={desc} />}>
     <a class="skip" href="#main">{t("انتقل للمحتوى", "Skip to content")}</a>
-    <header class="head"><a class="logo" href="/"><img src="/assets/icon.svg" alt="" width="30" height="30" />{t("ورق", "Waraq")}</a>
+    <header class="head"><a class="logo" href="/"><Logo lang={lang} size={34} /></a>
       <nav aria-label={t("القائمة", "Menu")}>{links}</nav>
       <div><a class="in" href="/login">{t("دخول", "Log in")}</a><a class="go" href="/signup">{t("افتح متجرك", "Open your shop")}</a></div></header>
     <main id="main">{children}</main>
-    <footer class="foot"><p><b>{t("ورق", "Waraq")}</b>{t("متجر وحسابات وزبائن، لأصحاب المحلات.", "Shop, books and buyers, for shop owners.")}</p><nav aria-label={t("روابط", "Links")}>{links}<a href="/credits">{t("أصحاب الصور", "Photo credits")}</a></nav><nav aria-label={t("حسابك", "Account")}><a href="/signup">{t("افتح متجرك", "Open your shop")}</a><a href="/login">{t("دخول", "Log in")}</a><a href={`?lang=${other}`} lang={other}>{other === "en" ? "English" : "عربي"}</a></nav></footer>
+    <footer class="foot"><p><b><Logo lang={lang} size={34} /></b>{t("متجر وحسابات وزبائن، لأصحاب المحلات.", "Shop, books and buyers, for shop owners.")}</p><nav aria-label={t("روابط", "Links")}>{links}<a href="/credits">{t("أصحاب الصور", "Photo credits")}</a></nav><nav aria-label={t("حسابك", "Account")}><a href="/signup">{t("افتح متجرك", "Open your shop")}</a><a href="/login">{t("دخول", "Log in")}</a><a href={`?lang=${other}`} lang={other}>{other === "en" ? "English" : "عربي"}</a></nav></footer>
   </Html>;
 }
 /** The one thing every page leads to: type the shop's name and start. */

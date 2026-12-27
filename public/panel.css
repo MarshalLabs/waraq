@@ -173,3 +173,4 @@ input:hover,select:hover,textarea:hover{border-color:var(--ink)}input:focus,sele
 @media(max-width:900px){.gate.start{grid-template-columns:minmax(0,1fr)}.gate.start aside{display:none}.start .picks{grid-template-columns:1fr 1fr}}
 @media(prefers-reduced-motion:reduce){.win img{animation:none}}
 .side nav>small{font-size:.84rem;color:var(--mut);padding:14px 24px 2px}
+.wordmark{display:block}

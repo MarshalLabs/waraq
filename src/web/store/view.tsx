@@ -2,7 +2,7 @@ import type { Child } from "hono/jsx";
 import { raw } from "hono/html";
 import { randomInt } from "node:crypto";
 import type { Row } from "../../db.ts";
-import { type HomeData, Img, Brand, cash, nameOf, pick, readable, vars, type Ctx, type Skin } from "../../themes/kit.tsx";
+import { type HomeData, I, Img, Brand, cash, go, nameOf, pick, readable, vars, type Ctx, type Skin } from "../../themes/kit.tsx";
 import { asset, fontHref } from "../assets.ts";
 import { Html, imageUrl } from "../http.tsx";
 import { config } from "../../config.ts";
@@ -26,6 +26,12 @@ import { jihaz } from "../../themes/skins/jihaz.tsx";
 export const SKINS: Record<string, Skin> = { oud, rukn, waraq, bunn, dahab, khudra, jumla, haraka, zayy, hala, subh, jihaz };
 export const skin = (x: Ctx) => SKINS[x.th.id];
 
+/** On a phone the four things a buyer needs stay under the thumb. Haraka has its own bar, and product pages show the buying bar there. */
+const Dock = ({ x, at }: { x: Ctx; at: string }) => <nav class="dock" aria-label={x.t("تنقّل سريع", "Quick links")}>
+  <a href={go(x, "/")} aria-current={at === "home" ? "page" : undefined}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5.5v-6h-5v6H4z" /></svg>{x.t("الرئيسية", "Home")}</a>
+  <a href={go(x, "/shop")} aria-current={at === "list" ? "page" : undefined}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6.5v6.5H4zM13.5 4H20v6.5h-6.5zM4 13.5h6.5V20H4zM13.5 13.5H20V20h-6.5z" /></svg>{x.t("المنتجات", "Products")}</a>
+  <a href={go(x, "/shop")} data-find>{I.search}{x.t("بحث", "Search")}</a>
+  <a href={go(x, "/cart")} data-cart>{I.cart}{x.t("السلة", "Cart")}<b data-count hidden={!x.cartCount}>{x.cartCount}</b></a></nav>;
 /** `bare` pages (order form, order, sales page) keep only the logo and the phone number, so nothing pulls the buyer away. */
 export function Layout(p: { x: Ctx; title?: string; desc?: string; json?: object; noindex?: boolean; bare?: boolean; page: string; children?: Child }) {
   const { x } = p, { t, set, th } = x, name = nameOf(x, set), tag = pick(x.lang, set, "tagline"), title = p.title ? `${p.title} | ${name}` : `${name}${tag ? " | " + tag : ""}`, S = skin(x);
@@ -35,7 +41,7 @@ export function Layout(p: { x: Ctx; title?: string; desc?: string; json?: object
     <a class="skip" href="#main">{t("انتقل للمحتوى", "Skip to content")}</a>
     {p.bare ? <header class="barehead"><Brand x={x} />{set.phone && <a class="call" href={`tel:${set.phone}`}><bdi dir="ltr">{set.phone}</bdi></a>}</header> : <>{note && <div class="note"><p>{note}</p></div>}<div id="top"><S.Head x={x} /></div></>}
     <main id="main">{p.children}</main>
-    {p.bare ? <footer class="barefoot"><a href={x.base + "/page/delivery"}>{t("التوصيل والإرجاع", "Delivery and returns")}</a><a href={x.base + "/page/privacy"}>{t("الخصوصية", "Privacy")}</a></footer> : <S.Foot x={x} />}</>);
+    {p.bare ? <footer class="barefoot"><a href={x.base + "/page/delivery"}>{t("التوصيل والإرجاع", "Delivery and returns")}</a><a href={x.base + "/page/privacy"}>{t("الخصوصية", "Privacy")}</a></footer> : <><S.Foot x={x} />{p.page !== "product" && p.page !== "cart" && th.id !== "haraka" && <Dock x={x} at={p.page} />}</>}</>);
   const { look } = x;
   const style = [...x.rules].map(([css, k]) => `.${k}{${css}}`).join("") , dressed = x.dress.join("") + lookCss(th.id, look, th);
   return <Html lang={x.lang} title={title} bar={look.pop ?? look.bg ?? th.bar} nonce={x.c.get("nonce")} style={style} body={`t-${th.id} pg-${p.page}`}

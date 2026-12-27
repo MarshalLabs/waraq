@@ -26,3 +26,4 @@
 .front img{margin-top:-9cqw;max-height:74svh;object-fit:cover;object-position:50% 40%}
 @media(max-width:899px){.poster .print,.wide .print,.flip .print,[dir=ltr] .wide .print,[dir=ltr] .flip .print{margin:0 -12px;min-height:46vw}.wide .print,.flip .print{min-height:70vw!important}.cup .bag.print{margin:0;min-height:92vw}.cup .print img{width:100%!important}}
 @media(max-width:899px){.three .tall:nth-child(3){grid-column:1/-1}}
+.cup .facts{font:500 1rem/1.7 var(--text)}

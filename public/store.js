@@ -35,14 +35,19 @@ function fill(s, v) {
   foot.append(sum, go); const y = $(".mid", drawer)?.scrollTop ?? 0; drawer.replaceChildren(head, mid, foot); mid.scrollTop = y;
 }
 // The cart button opens the same drawer. Pages that already show the basket keep the plain link.
-if (!$("[data-basket],[data-quiet]") && !location.pathname.endsWith("/cart")) for (const a of $$("a.cart")) a.addEventListener("click", async (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); try { const r = await fetch(`${base}/cart/state`); if (!r.ok) throw 0; toast(await r.json()); } catch { location.href = a.href; } });
+if (!$("[data-basket],[data-quiet]") && !location.pathname.endsWith("/cart")) for (const a of $$("a.cart,[data-cart]")) a.addEventListener("click", async (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); try { const r = await fetch(`${base}/cart/state`); if (!r.ok) throw 0; toast(await r.json()); } catch { location.href = a.href; } });
 document.addEventListener("basket", (e) => drawer?.open && fill(e.detail));
-// When the buy button leaves the screen, a small bar keeps it within reach.
+// Search on the bottom bar: the box on this page if one shows, otherwise the one in the menu.
+$("[data-find]")?.addEventListener("click", (e) => {
+  const seen = $$("main .searchbox input[type=search],#top .searchbox input[type=search]").find((i) => i.offsetParent), menu = $("details.menu"), box = seen ?? menu?.querySelector("input[type=search]");
+  if (!box) return; e.preventDefault(); if (!seen) menu.open = true; box.focus({ preventScroll: true }); if (seen) box.scrollIntoView({ block: "center", behavior: "smooth" });
+});
+// Whenever the buy button is off the screen, above or below, a small bar keeps it within reach.
 const buy = $("#buy .add"); if (buy && !$(".p-bar,.s-bar")) {
-  const pbar = el("div", "buybar"), im = $("main img"), w = el("span"), pr = el("b"), k = el("button", "btn", $("button.btn, .btn", buy)?.textContent.trim() || (ar ? "أضف للسلة" : "Add to cart")), src = $("button.btn", buy); k.type = "button"; k.onclick = () => src.click();
+  const pbar = el("div", "buybar"), im = $("main img"), w = el("span"), pr = el("b"), k = el("button", "btn", $("button.btn, .btn", buy)?.textContent.trim() || (ar ? "أضف للسلة" : "Add to cart")), src = $("button.btn", buy); k.type = "button"; let met = false; k.onclick = () => { if (!met && $("#buy .opts")) $("#buy .opts").scrollIntoView({ block: "center", behavior: "smooth" }); else src.click(); };
   const low = () => { pr.textContent = $("[data-price].price b, [data-price] b, .price b")?.textContent ?? ""; k.disabled = src?.disabled; }; w.append(el("strong", "", $("h1")?.textContent ?? ""), pr);
   if (im) { const i = el("img"); i.src = im.currentSrc || im.src; i.alt = ""; pbar.append(i); } pbar.append(w, k);
-  if (src) { document.body.append(pbar); $("#buy").addEventListener("change", () => setTimeout(low)); low(); new IntersectionObserver(([e]) => { low(); pbar.classList.toggle("on", !e.isIntersecting && e.boundingClientRect.top < 0); }).observe(buy); }
+  if (src) { document.body.append(pbar); $("#buy").addEventListener("change", () => setTimeout(low)); low(); new IntersectionObserver(([e]) => { low(); met ||= e.isIntersecting || e.boundingClientRect.top < 0; pbar.classList.toggle("on", !e.isIntersecting); }).observe(buy); }
 }
 for (const f of $$("form[data-ajax]")) f.addEventListener("submit", async (e) => {
   e.preventDefault(); if (f.dataset.busy) return; f.dataset.busy = 1;

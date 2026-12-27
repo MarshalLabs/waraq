@@ -5,7 +5,7 @@ html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;scrollbar-gutter:stabl
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 var(--text),system-ui,sans-serif;text-wrap:pretty;overflow-x:clip}
 img{max-width:100%;height:auto;display:block}h1,h2,h3,p,ul,ol,dl,dd,fieldset,figure,blockquote{margin:0;padding:0;border:0}
 h1,h2,h3,.brand{font-family:var(--display),var(--text),serif;font-weight:var(--w,400);line-height:1.25;text-wrap:balance}
-a{color:inherit}ul,ol{list-style:none}s{opacity:.6;margin-inline-start:.5em;font-weight:400}small{font-size:.86em}summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}
+a{color:inherit}ul,ol{list-style:none}s{opacity:.6;margin-inline-start:.5em;font-weight:400}small{font-size:max(.86em,13px)}summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}
 svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}button{font:inherit;color:inherit;cursor:pointer}[hidden]{display:none!important}
 b,.price,td{font-variant-numeric:tabular-nums}
 :focus-visible{outline:2.5px solid currentColor;outline-offset:3px}
@@ -39,7 +39,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:start;padding:12px 8p
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
 .twobtn{display:flex;flex-wrap:wrap;gap:12px;margin:18px 0}.twobtn .btn{flex:1 1 180px}.twobtn .err{flex:1 0 100%}.paid,.quoted{border-inline-start:4px solid currentColor;padding:8px 14px;margin:14px 0;font-weight:600}.quoted{font-weight:400}.pay form{margin-top:10px}.pay .btn{width:100%}
-.pg-cart [data-bar],.pg-cart [data-total-bar]{display:none}
+body.pg-cart [data-bar],body.pg-cart [data-total-bar]{display:none!important}
 .receipt .got{align-items:center;gap:14px}.receipt .got img{width:64px;height:64px;object-fit:contain;flex:none}.receipt .got span{flex:1}
 /* parts of the first page: wrappers and the shared parts */
 .sct{display:contents}
@@ -94,3 +94,14 @@ table{width:100%;border-collapse:collapse}th,td{text-align:start;padding:12px 8p
 @media(prefers-reduced-motion:reduce){.drawer[open]{animation:none}.buybar{transition:none}}
 .checkout{text-align:start}.summary summary{display:flex;justify-content:space-between;align-items:center;gap:12px;cursor:pointer;list-style:none}.summary summary::-webkit-details-marker{display:none}.summary summary h2{margin:0}.summary summary h2::after{content:"";display:inline-block;width:9px;height:9px;border:solid;border-width:0 2px 2px 0;rotate:45deg;margin-inline-start:12px;translate:0 -4px}.summary [open] summary h2::after{rotate:225deg;translate:0 2px}.summary [open] summary{margin-bottom:14px}.summary [open] summary>b{visibility:hidden}@media(min-width:901px){.summary summary{pointer-events:none}.summary summary h2::after{content:none}}@media(max-width:900px){.summary{position:static;padding:14px 18px}}
 .checkout .left{text-align:start;font-weight:400}
+
+/* phones: what a buyer needs stays under the thumb */
+.dock{display:none}
+@media(max-width:780px){
+.dock{position:fixed;z-index:40;inset:auto 0 0;display:grid;grid-template-columns:repeat(4,1fr);background:var(--bg);color:var(--ink);border-top:1px solid color-mix(in srgb,var(--ink) 18%,transparent);padding-bottom:env(safe-area-inset-bottom)}.dock a{position:relative;display:grid;justify-items:center;align-content:center;gap:2px;min-height:58px;font:500 13px/1.4 var(--text),sans-serif;color:inherit;text-decoration:none}.dock svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.7}.dock [aria-current]{font-weight:700;box-shadow:inset 0 3px var(--ink)}.dock b{position:absolute;top:5px;inset-inline-start:calc(50% + 5px);min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--accent);color:var(--on);font:700 12px/19px system-ui;text-align:center}.dock b[hidden]{display:none}
+body:has(.dock){padding-bottom:calc(58px + env(safe-area-inset-bottom))}body:has(.dock) .toast{bottom:calc(68px + env(safe-area-inset-bottom))}body:has(.buybar.on,[data-total-bar]:not([hidden]),a.bar[data-bar]:not([hidden]),.menu[open]) .dock{display:none}
+header:has(.sorter){display:grid!important;grid-template-columns:minmax(0,1fr);gap:14px!important;justify-content:stretch!important}header>div:has(>.sorter){display:grid!important;grid-template-columns:minmax(0,1fr);gap:12px!important;width:100%}header>div>.searchbox input[type=search]{flex:1;width:100%;min-width:0;min-height:48px}.sorter{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));width:100%}.sorter select,.filter>summary{width:100%;min-height:48px}.filter>summary{justify-content:center}
+.pg-cart main .btn.wide{position:sticky;z-index:5;bottom:max(12px,env(safe-area-inset-bottom));min-height:56px;box-shadow:0 0 0 12px var(--bg)}.line a{display:inline-block;padding-block:8px}
+input,select,textarea{font-size:max(16px,1em)}.summary summary{min-height:44px}.lang{min-height:44px;display:inline-flex;align-items:center}
+header:has(.sorter){margin-bottom:20px}.barehead .brand,.barehead .call{min-height:44px;display:inline-flex;align-items:center}.votes small{font-size:13px}
+}

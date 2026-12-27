@@ -70,3 +70,4 @@ section.live{background:var(--soft);color:var(--ink);margin-top:var(--gap)}secti
 .phone{margin-inline:auto}.nums{gap:8px 14px;grid-template-columns:repeat(3,minmax(0,1fr))}.nums dt{font-size:.84rem}.nums dd{font-size:1.2rem}.ord li{gap:6px 12px;grid-template-columns:auto minmax(0,1fr) auto}.ord .tag{grid-column:2;grid-row:2;justify-self:start}.ord b{grid-row:1}.fresh{height:112px}.told{font-size:1rem}.acts>*{flex:1;justify-content:center;padding-inline:14px}.mini{min-height:400px}.mini .txt{padding:0 18px 26px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 @media(min-width:861px){.day article:not(:nth-of-type(2)) figcaption{justify-content:flex-start}}
+.wordmark{display:block;color:var(--ink)}

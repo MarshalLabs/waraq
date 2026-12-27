@@ -103,7 +103,7 @@ export function whatsapp(phone: string, country: string, text: string): string {
 }
 export function Html(p: { lang: Lang; title: string; css: string[]; js?: string[]; style?: string; nonce?: string; bar?: string; body?: string; attrs?: Record<string, string>; head?: Child; children?: Child }) {
   return (<>{hon("<!DOCTYPE html>")}<html lang={p.lang} dir={p.lang === "ar" ? "rtl" : "ltr"}>
-    <head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>{p.title}</title>
+    <head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" /><title>{p.title}</title>
       {p.css.map((h) => <link rel="stylesheet" href={h} />)}<link rel="icon" href="/assets/icon.svg" />{p.bar && <meta name="theme-color" content={p.bar} />}{p.head}
       {p.style && <style nonce={p.nonce}>{hon(p.style)}</style>}{p.js?.map((j) => <script src={j} type="module"></script>)}</head>
     <body class={p.body} {...p.attrs}>{p.children}</body></html></>);
