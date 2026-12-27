@@ -39,7 +39,7 @@ const snap = () => JSON.stringify({ parts: parts().map(readPart), look });
 const past = [], next = []; let now;
 const buttons = () => { $("[data-undo]").disabled = !past.length; $("[data-redo]").disabled = !next.length; };
 const keep = () => { const s = snap(); if (s === now) return false; past.push(now); if (past.length > 80) past.shift(); next.length = 0; now = s; buttons(); return true; };
-function go(from, to) { if (!from.length) return; learn(); to.push(now); now = from.pop(); const s = JSON.parse(now); look = s.look; box.replaceChildren(...s.parts.map((p) => makePart(p, pictures))); showLook(); buttons(); save(true); }
+function go(from, to) { if (!from.length) return; learn(); to.push(now); now = from.pop(); const s = JSON.parse(now); look = s.look; box.replaceChildren(...s.parts.map((p) => makePart(p, pictures))); solo(); showLook(); buttons(); save(true); }
 
 // ── saving ──
 const tell = (m) => view.contentWindow?.postMessage({ studio: 1, ...m }, new URL(view.src).origin);
@@ -65,7 +65,19 @@ $$("[data-tab]").forEach((b) => b.addEventListener("click", () => tab(b.dataset.
 $$("[data-size]").forEach((b) => b.addEventListener("click", () => { document.body.classList.toggle("onphone", b.dataset.size === "phone"); $$("[data-size]").forEach((x) => x.setAttribute("aria-pressed", x === b)); }));
 $("#where").addEventListener("change", (e) => (view.src = e.target.value));
 $("[data-undo]").addEventListener("click", () => go(past, next)); $("[data-redo]").addEventListener("click", () => go(next, past));
-addEventListener("keydown", (e) => { if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "z" || e.target.matches("input:not([type=color],[type=range]),textarea")) return; e.preventDefault(); e.shiftKey ? go(next, past) : go(past, next); });
+/** Shortcuts go by the place of the key, not its letter, so they work with an Arabic keyboard too. The preview sends its keys here. */
+function key(k) {
+  const s = parts().find((x) => x.open), cmd = k.ctrl;
+  if (cmd && k.code === "KeyZ") k.shift ? go(next, past) : go(past, next); else if (cmd && k.code === "KeyY") go(next, past); else if (k.code === "Escape") whole();
+  else if (!s) return false; else if (cmd && k.code === "KeyD") { learn(); const n = makePart(readPart(s), pictures); s.after(n); after = parts().indexOf(n); soon(true, 0); }
+  else if (k.code === "Delete") { learn(); s.remove(); solo(); soon(true, 0); } else if (k.alt && k.code === "ArrowUp" && s.previousElementSibling) { s.previousElementSibling.before(s); after = parts().indexOf(s); soon(true, 0); } else if (k.alt && k.code === "ArrowDown" && s.nextElementSibling) { s.nextElementSibling.after(s); after = parts().indexOf(s); soon(true, 0); } else return false;
+  return true;
+}
+addEventListener("keydown", (e) => { if (e.target.matches("input:not([type=color],[type=range]),textarea,select") && e.code !== "Escape") return; if (key({ code: e.code, ctrl: e.ctrlKey || e.metaKey, shift: e.shiftKey, alt: e.altKey })) e.preventDefault(); });
+/** One part at a time: when it is chosen, the list steps aside and only its own settings stay. */
+function solo() { const s = parts().find((x) => x.open); box.parentNode.parentNode.classList.toggle("solo", !!s); if (s) $(".crumb b").textContent = $("summary>span", s).textContent; }
+const whole = () => { parts().forEach((s) => (s.open = false)); solo(); tell({ pick: -1 }); };
+box.addEventListener("toggle", solo, true); $("[data-all]").addEventListener("click", whole);
 
 // ── the look ──
 function showLook() {
@@ -155,6 +167,7 @@ addEventListener("message", (e) => {
   if (m.act && parts()[m.i]) { const p = parts(), s = p[m.i]; learn(); if (m.act === "move") { const o = p[m.to]; if (o === s) return; o ? o.before(s) : box.append(s); } else if (m.act === "twin") s.after(makePart(readPart(s), pictures)); else if (m.act === "del") s.remove(); else return; after = m.act === "del" ? -1 : parts().indexOf(s); soon(true, 0); }
   if (Number.isInteger(m.pick) && parts()[m.pick]) { tab("parts"); const s = parts()[m.pick]; parts().forEach((x) => (x.open = x === s)); s.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
   if (m.word && parts()[m.word.i]) { const f = $$("[data-f]", parts()[m.word.i]).find((x) => x.dataset.f === m.word.k); if (f) { f.value = String(m.word.v).slice(0, 2000); dirty = true; if (m.word.k.startsWith("title_ar")) $("summary small", parts()[m.word.i]).textContent = f.value; } }
+  if (m.key && typeof m.key.code === "string") key(m.key);
   if (m.typed && keep()) { quiet = true; save(true); }
 });
 $('form[action$="/live"]').addEventListener("submit", async (e) => { if (e.target.dataset.go) return; e.preventDefault(); e.stopImmediatePropagation(); clearTimeout(timer); keep(); if (!(await save(false))) return; e.target.dataset.go = 1; e.target.requestSubmit(); }, true);

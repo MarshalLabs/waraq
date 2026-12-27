@@ -23,7 +23,7 @@ test("find or do: finds by loose spelling, offers the job, and changes nothing u
 });
 test("many orders at once: only those at the step before move, stock and books stay right, and the slips print", async () => {
   const s = await openShop(), p = await addProduct(s, { price: "10", cost: "4", qty: 20 }); await publish(s); for (let i = 0; i < 3; i++) await order(s, [[p.v, 1]]);
-  const l = await s.db((d) => d.all("select id from orders order by number")), ids = l.map((x) => x.id).join(","), many = (to: string, i = ids) => s.b.post("/app/orders/many", { ids: i, to }), st = async () => (await s.db((d) => d.all("select status from orders order by number"))).map((x) => x.status);
+  const l = await s.db((d) => d.all("select id from orders order by number")), ids = l.map((x: any) => x.id).join(","), many = (to: string, i = ids) => s.b.post("/app/orders/many", { ids: i, to }), st = async () => (await s.db((d) => d.all("select status from orders order by number"))).map((x: any) => x.status);
   assert.equal((await s.b.post(`/app/orders/${l[0].id}/to`, { to: "cancelled" })).status, 200); assert.equal((await many("confirmed")).status, 200); assert.deepEqual(await st(), ["cancelled", "confirmed", "confirmed"]);
   assert.equal((await many("delivered")).status, 200); assert.deepEqual(await st(), ["cancelled", "confirmed", "confirmed"], "no step is jumped"); await many("shipped"); await many("delivered"); const b = await checkBooks(s); assert.ok(b.balanced && b.stockMatches);
   assert.equal((await many("cancelled")).status, 400); assert.equal((await many("confirmed", "")).status, 400);
