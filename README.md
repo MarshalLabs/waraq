@@ -10,7 +10,7 @@ You need Docker. In this folder:
     docker compose up --build
 
 Open http://localhost:4000 and log in with `demo@maktabti.example` / `kahwa-sabah-1984`. All demo names, orders and numbers are invented.
-The demo shop is at http://localhost:4000/s/maktabti and its sales page at http://localhost:4000/s/maktabti/f/huroof.
+The demo shop is at http://localhost:4000/s/maktabti and its sales page at http://localhost:4000/s/maktabti/f/akl. Seven more sample shops, one for each template: `layl`, `rukn`, `bunn`, `dahab`, `khudra`, `jumla`, `haraka`.
 To stop: `Ctrl+C`. To start from zero: `docker compose down -v` (this deletes the trial data).
 
 ## Work on it
@@ -37,9 +37,9 @@ Make a second database the same way with `DB=kolshi_test`, then apply the tables
 |---|---|
 | `migrations/` | The database. Rules that must never break live here |
 | `src/core/` | Login, roles, encryption, activity log |
-| `src/modules/` | The business rules: orders, stock, accounting, catalogue, customers, shop |
-| `src/themes/` | The 12 templates and the product drawings |
+| `src/modules/` | The business rules: orders, stock, accounting, catalogue, customers, shop, payments, messages, plans |
+| `src/themes/` | The 8 templates: each has its own pages, style file and sample goods |
 | `src/web/` | Pages: `store/` for buyers, `admin/` for the business |
 | `tests/` | Everything above, checked |
 
-Read next: [architecture](docs/architecture.md), [security](docs/security.md), [decisions](docs/decisions.md), [going live](docs/going-live.md).
+Read next: [architecture](docs/architecture.md), [security](docs/security.md), [decisions](docs/decisions.md), [going live](docs/going-live.md), [pictures](docs/pictures.md).

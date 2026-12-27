@@ -22,16 +22,22 @@ So a license would not have stopped us. We built our own for three other reasons
 
 The cost of this choice: we have far fewer features than they do, no plugin market, and we must fix our own bugs. If a wide range of features matters more than simplicity, Medusa (MIT) with our accounting beside it is the runner-up.
 
-Libraries used: Hono, zod, tsx, node-postgres, qrcode-generator (MIT), sharp (Apache-2.0; its image engine libvips is LGPL and used unchanged). Fonts are under the SIL Open Font License. Drawings and templates are original.
+Libraries used: Hono, zod, tsx, node-postgres, qrcode-generator (MIT), sharp (Apache-2.0; its image engine libvips is LGPL and used unchanged). Fonts are under the SIL Open Font License. Templates are original. Where the sample pictures come from is in [pictures](pictures.md).
 
 ## 2. Pages made on the server
 Fast on old phones and weak networks, works before any script loads, and leaves less to attack than a separate browser app with an API.
 
 ## 3. Cash on delivery first
-Card payments need a contract with a payment company. The first version does the thing most small shops here do every day, and competitors do as an add-on: confirm, ship, get refused, chase the courier for cash. "Most" is an assumption to check in interviews.
+Card payments need a contract with a payment company, so they are there but off until the owner connects one. The basis is the thing most small shops here do every day, and competitors do as an add-on: confirm, ship, get refused, chase the courier for cash. "Most" is an assumption to check in interviews.
 
 ## 4. Spoken Arabic in the interface
 "شو بدك تعمل هلأ" instead of formal words. It fits Jordan and Palestine. For the Gulf and Egypt it needs a neutral version: texts are written inline as pairs, so this means a pass over the pages.
 
 ## 5. Mowfir gives ideas, not code
-Mowfir (`MarshalLabs/mowfir-saas`) was read on 27 Dec 2026. It covers more modules (staff shifts, payroll, restaurants, supplier ratings), but it stores money as decimal numbers, accepts sale totals from the browser, and keeps its server in one file of 11,276 lines. Fixing those means rewriting its core. We took credit for returning buyers and the setup by type of business. Next candidates: quotes for wholesale, printed barcode labels, and working at the counter without internet.
+Mowfir (`MarshalLabs/mowfir-saas`) was read on 27 Dec 2026. It covers more modules (staff shifts, payroll, restaurants, supplier ratings), but it stores money as decimal numbers, accepts sale totals from the browser, and keeps its server in one file of 11,276 lines. Fixing those means rewriting its core. We took credit for returning buyers and the setup by type of business. Later the same night: quotes for wholesale, barcode labels and the counter without internet.
+
+## 6. Eight templates instead of twelve
+The first 12 shared one layout in 12 colours, and it showed. Eight that work differently are worth more than twelve that look alike.
+
+## 7. Selling without tricks
+A sales page can stack an offer, compare, answer doubts and give a promise. It shows "left in stock" only from real stock and an end date only if the owner set one, and the price really changes on that date. No invented reviews, visitor numbers or restarting timers.

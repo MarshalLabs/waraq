@@ -19,15 +19,21 @@ No system is unhackable, and this document does not say so. It says what is prot
 | An employee going too far | Five roles, checked on every request. Removing someone works at once. Activity log cannot be edited | `login.test.ts` |
 | A shop page attacking the panel | In production, shops live on another domain and never receive the panel's cookie | browser test |
 | Spreadsheet formula in an export | Disarmed | `shop.test.ts` |
-| Known holes in libraries | 7 main libraries plus fonts, `npm audit` clean on 26 Dec 2026 | run it again before each release |
+| Saying "it is paid" without paying | Only a signed message or our own question to the payment company counts. Amount and currency must match. Messages can arrive many times and count once | `growth.test.ts` |
+| Making the server call another address | Fixed list of hosts, no redirects | `growth.test.ts` |
+| Taking someone's domain | Proof by a DNS record. An unproven claim blocks nobody | `growth.test.ts` |
+| Reading saved keys of other services | Sealed with a key outside the database, never shown again, owner only | `growth.test.ts` |
+| Password reset links | One use, short life, stored as a hash, all devices logged out. The answer is the same for unknown emails | `growth.test.ts` |
+| Leftovers after erasing a person | Orders, quotes, notes and saved emails are cleaned. Tax records stay | `growth.test.ts`, `shop.test.ts` |
+| Known holes in libraries | 8 main libraries plus fonts, `npm audit` clean on 27 Dec 2026 | run it again before each release |
 
-Card numbers are never asked for or stored.
+Card numbers are never asked for or stored. The counter keeps product names and prices in the browser so it can work offline; logging out clears the saved page.
 
 ## Still open, on purpose or for now
 
 1. **No outside test yet.** The same author wrote the code and the tests. Before real customers, pay an independent tester.
-2. **Forgotten passwords** need a person: `npm run reset-password` on the server. A reset by email needs an email service.
-3. **Emails are not confirmed** at signup, for the same reason. The signup page tells you if an email already has an account.
+2. **Email needs a service.** Password reset and email confirmation are built, and work once `SMTP_URL` is set. Until then `npm run reset-password` on the server helps one person.
+3. The signup page tells you if an email already has an account. A JoFotara invoice already sent keeps the buyer's name, as tax records must.
 4. **Someone who knows an owner's email can keep locking new logins** for 15 minutes. Open sessions continue.
 5. **Two-step login is offered, not forced.** Consider forcing it for owners.
 6. A cashier can give any discount at the counter. It is written in the activity log, but there is no limit.

@@ -1,6 +1,6 @@
 # Architecture
 
-One app and one PostgreSQL database. No queue, cache or second service: every part added is a part that can fail or be attacked, and this app served about 1,000 pages a second on a 4-core machine without them (`tests/load.mjs`, app, database and visitors on the same machine).
+One app and one PostgreSQL database. No separate queue, cache or second service: every part added is a part that can fail or be attacked, and this app served about 1,000 pages a second on a 4-core machine without them (`tests/load.mjs`, app, database and visitors on the same machine).
 
 ```
 buyer ── my-shop.example-shops.com ─┐                 ┌─ login kolshi_auth ── iam.*     people, sessions, shops
@@ -32,7 +32,18 @@ There is no syncing between shop, ERP and CRM because they are the same rows. On
 
 ## Templates
 
-A template is data: colors, two fonts, a header, a banner and a card style (`src/themes/index.ts`). A page is a list of sections, checked against a fixed list of types. Neither can hold code, so a template or a shop account can never put a script on a page. A new template takes about 5 lines, and the tests check its text contrast.
+There are 8, and each is one idea about how that trade sells, not a colour set: perfume chosen by mood, furniture shown at true scale, books on a shelf with a first page to read, coffee chosen by taste, jewellery that hangs, groceries filled without leaving the page, wholesale by code and quantity, and one shoe per screen. Each has a file in `src/themes/skins/` and a style file `public/t-*.css`; the shared parts (prices, buying form, menu, search) are in `src/themes/kit.tsx`, so a fix there reaches all of them.
+
+What an owner edits is data: a page is a list of sections, checked against a fixed list of types. It cannot hold code, so a shop account can never put a script on a page. A new template takes real design work, a day or more. The tests check that every template has all its pages, both languages and readable contrast.
+
+## Things that leave the system
+
+Emails, WhatsApp messages, JoFotara invoices and payment checks are first written to one list (`iam.outbox`), then sent by the app every few seconds, with retries and a limit. A slow or broken service never blocks an order. The app can call only a fixed list of hosts (`src/core/net.ts`). Keys of other services are sealed with `APP_SECRET` and never shown again.
+
+- **Cards** (`pay.ts`): the buyer types the card at PayTabs. An order becomes paid only by a signed message or by our own question to PayTabs. An unpaid order is released after an hour.
+- **JoFotara** (`jofotara.ts`), **WhatsApp** (`whatsapp.ts`): each shop uses its own account.
+- **The counter without internet**: the page and the product list are kept in the browser. Sales wait there with a key each, so sending twice saves once.
+- **Plans** (`plans.ts`, `billing.ts`): limits are checked when something is added. Nothing that exists is taken away.
 
 ## When it grows
 
