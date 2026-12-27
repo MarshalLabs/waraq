@@ -129,13 +129,13 @@ function add(type, index) {
   const n = dressUp($(`[data-tpl=${type}]`).content.firstElementChild.cloneNode(true)), open = parts().findIndex((s) => s.open), list = parts(), last = list.findIndex((s) => s.dataset.type === "bar"), i = index ?? (open >= 0 ? open + 1 : last >= 0 ? last : list.length);
   list[i] ? list[i].before(n) : box.append(n); parts().forEach((s) => (s.open = s === n)); after = parts().indexOf(n); tab("parts"); n.scrollIntoView({ block: "nearest" }); soon(true, 0);
 }
-const shield = $(".shield"), frame = view.parentNode;
+const shield = $(".shield"), frame = view.parentNode; let zoom = 1;
 $$("[data-add]").forEach((b) => {
   let from, ghost;
   b.addEventListener("pointerdown", (e) => { if (e.button || e.pointerType === "touch") return; from = [e.clientX, e.clientY]; b.setPointerCapture(e.pointerId); });
   b.addEventListener("pointermove", (e) => {
     if (!from) return; if (!ghost) { if (Math.hypot(e.clientX - from[0], e.clientY - from[1]) < 8) return; ghost = b.cloneNode(true); ghost.className = "ghost"; document.body.append(ghost); shield.hidden = false; document.body.classList.add("dragging"); }
-    ghost.style.translate = `${e.clientX}px ${e.clientY}px`; const r = frame.getBoundingClientRect(), inside = e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom; spot = -1; tell(inside ? { over: e.clientY - view.getBoundingClientRect().top } : { over: null });
+    ghost.style.translate = `${e.clientX}px ${e.clientY}px`; const r = frame.getBoundingClientRect(), inside = e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom; spot = -1; tell(inside ? { over: (e.clientY - view.getBoundingClientRect().top) / zoom } : { over: null });
   });
   const end = (e) => { if (!from) return; from = null; if (!ghost) return; ghost.remove(); ghost = null; shield.hidden = true; document.body.classList.remove("dragging"); b.dataset.skip = 1; setTimeout(() => delete b.dataset.skip, 50); if (e.type === "pointerup") tell({ drop: b.dataset.add }); else tell({ over: null }); };
   b.addEventListener("pointerup", end); b.addEventListener("pointercancel", end); b.addEventListener("click", () => { if (!b.dataset.skip) add(b.dataset.add); });
@@ -159,3 +159,7 @@ addEventListener("message", (e) => {
 });
 $('form[action$="/live"]').addEventListener("submit", async (e) => { if (e.target.dataset.go) return; e.preventDefault(); e.stopImmediatePropagation(); clearTimeout(timer); keep(); if (!(await save(false))) return; e.target.dataset.go = 1; e.target.requestSubmit(); }, true);
 parts().forEach(dressUp); now = snap(); learn();
+
+// "Computer" must look like a computer: when there is less room than that, the page is drawn at full width and made smaller.
+function fit() { const w = frame.clientWidth, wide = !document.body.classList.contains("onphone") && innerWidth > 860 && w < 1240; zoom = wide ? w / 1280 : 1; Object.assign(view.style, wide ? { width: "1280px", height: frame.clientHeight / zoom + "px", transformOrigin: "0 0", transform: `scale(${zoom})` } : { width: "", height: "", transform: "" }); }
+new ResizeObserver(fit).observe(frame);

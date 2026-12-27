@@ -12,7 +12,7 @@ export const FONTS: Record<string, { px: number; w: number; kind: "plain" | "boo
 const hex = z.string().toLowerCase().regex(/^#[0-9a-f]{6}$/).optional().catch(undefined), font = z.string().refine((f) => f in FONTS).optional().catch(undefined);
 const pick = <T extends string>(...v: [T, ...T[]]) => z.enum(v).optional().catch(undefined);
 /** Extra rules an expert may write. Nothing in it can load from outside, close the style block or hide behind an escape. */
-export const cleanCss = (s: string) => (/[<\\]|@import|@font-face|@charset|@namespace|url\s*\(|image-set|expression\s*\(|javascript:/i.test(s) ? null : s);
+export const cleanCss = (s: string) => (/[<\\]|@import|@font-face|@charset|@namespace|url\s*\(|\bsrc\s*\(|image-set|expression\s*\(|javascript:/i.test(s) ? null : s);
 export const lookSchema = z.object({
   bg: hex, ink: hex, accent: hex, dark: hex, pop: hex, head: font, text: font,
   size: z.coerce.number().int().min(85).max(130).optional().catch(undefined), title: z.coerce.number().int().min(60).max(140).optional().catch(undefined),

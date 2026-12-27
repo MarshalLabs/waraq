@@ -36,7 +36,7 @@ sell.get("/", need("home"), async (c) => {
   const steps: [boolean, string, string, string][] = [
     [d.n.products > 0, "/app/products/new", t("أضف أول منتج", "Add your first product"), t("اسم وصورة وسعر. دقيقة وحدة.", "A name, a picture and a price. One minute.")],
     [!!d.set.phone, "/app/settings", t("اكتب رقم المتجر", "Add your shop's phone number"), t("الزبون بيشوفه في كل صفحة.", "Buyers see it on every page.")],
-    [d.set.published, "/app/store", t("اختر القالب وافتح المتجر", "Pick a template and open the shop"), t("8 قوالب، كل واحد لنوع تجارة. وبتقدر تغيّره بأي وقت.", "8 templates, each for a kind of trade. Change any time.")],
+    [d.set.published, "/app/store", t("اختر القالب وافتح المتجر", "Pick a template and open the shop"), t("12 قالب، كل واحد لنوع تجارة. وبتقدر تغيّره بأي وقت.", "12 templates, each for a kind of trade. Change any time.")],
     [d.n.orders > 0, storeUrl(s.slug), t("جرّب طلب من متجرك", "Try an order in your own shop"), t("شوف اللي بيشوفه الزبون.", "See what your buyer sees.")],
   ];
   const left = steps.filter((x) => !x[0]).length, todo: [number, string, string][] = [
@@ -106,7 +106,7 @@ sell.get("/orders", need("orders"), async (c) => {
     <nav class="pager">{page > 1 && <a href={`?s=${s}&q=${encodeURIComponent(q)}&page=${page - 1}`}>{t("الأحدث", "Newer")}</a>}{r.list.length > 50 && <a href={`?s=${s}&q=${encodeURIComponent(q)}&page=${page + 1}`}>{t("الأقدم", "Older")}</a>}</nav></Panel>);
 });
 sell.get("/orders/settle", need("refund"), async (c) => {
-  const { t } = c.var, list = await db(c, (d) => d.all("select id, number, name, city, total, updated_at from orders where status = 'delivered' and payment = 'cod' and settled_at is null order by updated_at"));
+  const { t } = c.var, list = await db(c, (d) => d.all("select o.id, o.number, o.name, o.city, o.total, o.updated_at, array(select distinct p.image from order_items i join variants v on v.id = i.variant_id join products p on p.id = v.product_id where i.order_id = o.id limit 3) pics from orders o where status = 'delivered' and payment = 'cod' and settled_at is null order by updated_at"));
   const sum = list.reduce((a, o) => a + o.total, 0), cur = c.get("session").currency;
   return c.html(<Panel c={c} title={t("تسوية التوصيل", "Courier cash")} on="orders">
     <p class="lead">{t("لما شركة التوصيل تسلّمك الكاش، علّم الطلبات واكتب أجرتها. الباقي بينزل بالصندوق لحاله.", "When the courier hands you the cash, tick the orders and enter their fee. The rest goes into your cash by itself.")}</p>
