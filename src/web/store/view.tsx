@@ -18,8 +18,12 @@ import { dahab } from "../../themes/skins/dahab.tsx";
 import { khudra } from "../../themes/skins/khudra.tsx";
 import { jumla } from "../../themes/skins/jumla.tsx";
 import { haraka } from "../../themes/skins/haraka.tsx";
+import { zayy } from "../../themes/skins/zayy.tsx";
+import { hala } from "../../themes/skins/hala.tsx";
+import { subh } from "../../themes/skins/subh.tsx";
+import { jihaz } from "../../themes/skins/jihaz.tsx";
 
-export const SKINS: Record<string, Skin> = { oud, rukn, waraq, bunn, dahab, khudra, jumla, haraka };
+export const SKINS: Record<string, Skin> = { oud, rukn, waraq, bunn, dahab, khudra, jumla, haraka, zayy, hala, subh, jihaz };
 export const skin = (x: Ctx) => SKINS[x.th.id];
 
 /** `bare` pages (order form, order, sales page) keep only the logo and the phone number, so nothing pulls the buyer away. */

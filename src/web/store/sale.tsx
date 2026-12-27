@@ -6,7 +6,7 @@ import type { Db, Row } from "../../db.ts";
 import { decimals, notFound, parseMoney } from "../../core/util.ts";
 import { placeOrder } from "../../modules/orders.ts";
 import { hit } from "../../modules/store.ts";
-import { I, Img, L, Paras, cash, nameOf, pairs, pics, tint, vars, type Ctx } from "../../themes/kit.tsx";
+import { I, Img, L, Paras, Said, cash, nameOf, pairs, pics, tint, vars, type Ctx } from "../../themes/kit.tsx";
 import { cookieOpts, done, fmtDate, form, word, type C, type Env } from "../http.tsx";
 import { int } from "../../core/util.ts";
 import { canPay } from "../../modules/pay.ts";
@@ -14,7 +14,7 @@ import { Dressed, Layout, OrderFields, PayWays } from "./view.tsx";
 import { Badges, Shared } from "./parts.tsx";
 import type { Part, Section } from "../../themes/index.ts";
 import { lookSchema } from "../../themes/look.ts";
-import { salesParts } from "../../themes/elements.ts";
+import { OWN, salesParts } from "../../themes/elements.ts";
 import { whatsapp } from "../http.tsx";
 
 interface Tools { tenant: <T>(c: C, fn: (db: Db) => Promise<T>) => Promise<T>; ctx: (c: C, db: Db) => Promise<Ctx>; buyer: (c: C, f: Record<string, string>) => Promise<any>; zonesOf: (db: Db) => Promise<Row[]>; payWay: (db: Db, f: Record<string, string>, x: Ctx) => Promise<"cod" | "transfer" | "card">; finish: (c: C, o: { id: string; token: string }, card: boolean) => Promise<Response> }
@@ -111,7 +111,7 @@ const SALE: Partial<Record<Part["type"], (s: Sale, p: Part, form: boolean) => Ch
 function Built({ s, parts }: { s: Sale; parts: Section[] }) {
   // One order form only: a second one would send the first one's choices. Without any, it goes at the end.
   let seen = false; const list = parts.filter((p) => p.type !== "order" || (!seen && (seen = true))), side = list.some((p) => p.type === "offer" && (p as Part).shape === "side"), all = seen || side ? list : [...list, { type: "order", title_ar: "اطلبه هون", title_en: "Order here" } as Part];
-  let used = false; return <Dressed x={s.x} sections={all} draw={(p) => { const own = SALE[p.type as Part["type"]]; if (!own) return Shared({ x: s.x, s: p as Part }); const form = p.type === "offer" && !seen && !used; if (form) used = true; return own(s, p as Part, form); }} />;
+  let used = false; return <Dressed x={s.x} sections={all} draw={(p) => { const own = SALE[p.type as Part["type"]]; if (!own) return OWN.includes(p.type) ? Said({ x: s.x, s: p }) : Shared({ x: s.x, s: p as Part }); const form = p.type === "offer" && !seen && !used; if (form) used = true; return own(s, p as Part, form); }} />;
 }
 
 export function mountSales(store: Hono<Env>, { tenant, ctx, buyer, zonesOf, payWay, finish }: Tools) {
@@ -128,7 +128,7 @@ export function mountSales(store: Hono<Env>, { tenant, ctx, buyer, zonesOf, payW
     const offers = offersOf(f, f.price), b = v === "b", s: Sale = { x, f, offers, best: bestOf(offers), over: isOver(f), bump, opts, zones: await zonesOf(db), v, title: L(x, f, b ? "b_title" : "title"), pitch: L(x, f, b && f.b_pitch_ar ? "b_pitch" : "pitch"), card: await canPay(db) };
     const made = x.preview ? f.design_draft ?? f.design : f.design, parts: Section[] | null = made?.sections ?? (["box", "column"].includes(f.layout) || (x.preview && c.req.query("parts")) ? salesParts(f) : null);
     if (made?.look) x.look = { ...x.look, ...lookSchema.catch({}).parse(made.look) };
-    if (parts) return c.html(<Layout x={x} title={s.title} desc={s.pitch} noindex={x.preview} bare page="sale"><div class={`sale built ${tint(x, f)}`}><Built s={s} parts={parts} /></div></Layout>);
+    if (parts) return c.html(<Layout x={x} title={s.title} desc={s.pitch} noindex={x.preview} bare page="sale"><div class={`sale built ${f.layout} ${tint(x, f)}`}><Built s={s} parts={parts} /></div></Layout>);
     return c.html(<Layout x={x} title={s.title} desc={s.pitch} noindex={x.preview} bare page="sale"><div class={`sale s-${f.layout} ${tint(x, f)}`}>{(SHAPES[f.layout] ?? SHAPES.direct)(s)}<Bar s={s} /></div></Layout>);
   }));
   store.post("/f/:f", async (c) => {

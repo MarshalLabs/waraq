@@ -44,5 +44,7 @@
 .p-bar{position:fixed;z-index:40;inset:auto 0 0;background:var(--bg);color:var(--ink);border-top:1.5px solid var(--line);display:flex;align-items:center;gap:14px;padding:10px max(16px,calc((100% - 1080px)/2)) max(10px,env(safe-area-inset-bottom));transition:translate .25s}.p-bar.off{translate:0 110%}.p-bar img{width:52px;height:52px;object-fit:contain}.p-bar span{flex:1;display:grid;line-height:1.35}.p-bar b{font-size:1.25rem}.pg-sale:has(.p-bar) .barefoot{padding-bottom:110px}
 @media(max-width:860px){.p-side{grid-template-columns:1fr}.p-side .p-shots{position:static}.p-side .p-shots>img{max-height:56svh}}
 .built section{padding-block:clamp(30px,4.6vw,66px)}.built .sct:nth-of-type(even)>section:not(.x-until,.x-behind,.x-tick,.p-offer){background:var(--soft)}.built .sct:nth-of-type(even) .p-bundle li,.built .sct:nth-of-type(even) .p-what{background:var(--bg)}
-.built.column .sct>section>h2,.built.column .x-ticks,.built .p-bundle{text-align:center}
+.built.column .sct>section>h2,.built.column .faq h2,.built .p-bundle{text-align:center}
 @media(max-width:600px){.p-bundle li:last-child:nth-child(odd){grid-column:1/-1}}
+.built .said{display:grid;grid-template-columns:1fr;gap:18px;padding-inline:max(var(--pad),calc((100% - 820px)/2))}.built .said h2{font-size:clamp(1.9rem,3.8vw,3.4rem);line-height:1.25}.built .said>.btn{justify-self:center}.built .vows ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:20px}.built .vows strong,.built .vows span{display:block}
+.built .p-bundle dl,.built .p-bundle table,.built .p-bundle dt,.built .p-bundle th{text-align:start}

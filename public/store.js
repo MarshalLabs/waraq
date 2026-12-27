@@ -2,7 +2,7 @@
 const ar = document.documentElement.lang === "ar", $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const base = /^\/s\/[^/]+/.exec(location.pathname)?.[0] ?? "";
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
-const fmt = (e, v) => { const d = +e.dataset.dec, b = 10 ** d; let f = String(v % b).padStart(d, "0").replace(/0+$/, ""); if (f.length === 1) f += "0"; return e.dataset.cur.replace("{}", Math.floor(v / b).toLocaleString("en-US") + (f ? "." + f : "")); };
+export const fmt = (e, v) => { const d = +e.dataset.dec, b = 10 ** d; let f = String(v % b).padStart(d, "0").replace(/0+$/, ""); if (f.length === 1) f += "0"; return e.dataset.cur.replace("{}", Math.floor(v / b).toLocaleString("en-US") + (f ? "." + f : "")); };
 const tax = (v, bp) => v + Math.round(v * bp / 10000);
 const offline = ar ? "تعذّر الاتصال. تأكد من الإنترنت وجرّب مرة ثانية." : "No connection. Check your internet and try again.";
 const post = async (url, body, stay) => { const r = await fetch(url, { method: "POST", body, headers: { "x-fetch": "1", ...(stay ? { "x-stay": "1" } : {}) } }), j = await r.json(); if (!r.ok) throw Object.assign(new Error(j.error), { said: true }); return j; };
@@ -87,3 +87,10 @@ for (const g of $$("[data-pick]")) { const parts = $$(`[data-for="${g.dataset.pi
 document.querySelectorAll("[data-ba] input").forEach((i) => i.addEventListener("input", () => i.parentNode.style.setProperty("--at", i.value + "%")));
 document.querySelectorAll("[data-until]").forEach((s) => { const b = s.querySelectorAll("b"), end = +s.dataset.until, t = setInterval(tick, 1000); function tick() { const l = end - Date.now(); if (l <= 0) { clearInterval(t); s.remove(); return; } [l / 864e5, (l / 36e5) % 24, (l / 6e4) % 60, (l / 1e3) % 60].forEach((v, k) => (b[k].textContent = String(Math.floor(v)).padStart(2, "0"))); } });
 document.querySelectorAll("[data-shots]").forEach((f) => f.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; const s = b.querySelector("img"), m = f.querySelector(":scope>img"); m.srcset = s.srcset; m.src = s.src; f.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b)); }));
+
+/** Puts several pieces in the basket, one after the other, and stops with the shop's own words if one cannot go in. `list` is [variant, quantity]. */
+export async function take(list, b) {
+  b.setAttribute("aria-busy", "true"); let s;
+  try { for (const [variant, qty] of list) s = await post(`${base}/cart`, new URLSearchParams({ variant, qty }), true); if (s) toast(s, list[0][0]); return true; }
+  catch (x) { say(x.said ? x.message : offline); return false; } finally { b.removeAttribute("aria-busy"); if (s) basket(s); }
+}

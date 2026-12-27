@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import type { Child } from "hono/jsx";
 import type { Row } from "../db.ts";
-import { money } from "../core/util.ts";
+import { decimals, money } from "../core/util.ts";
 export { word } from "../web/http.tsx";
 import { imageUrl, pick, whatsapp, word, type C, type Lang } from "../web/http.tsx";
 import type { Look } from "./look.ts";
@@ -109,3 +109,17 @@ export const source = (s: Extract<Section, { type: "products" }>, d: HomeData) =
 export const Faq = ({ x, s }: { x: Ctx; s: any }) => <>{pairs(L(x, s, "items")).map(([a, b]) => <details><summary>{a}</summary><p>{b}</p></details>)}</>;
 export const Sorter = ({ x, d }: { x: Ctx; d: ListData }) => <form class="sorter">{d.cat && <input type="hidden" name="cat" value={d.cat} />}{d.q && <input type="hidden" name="q" value={d.q} />}{x.q && x.q.split("&").map((kv) => { const [k, v] = kv.split("="); return <input type="hidden" name={k} value={decodeURIComponent(v)} />; })}<select name="sort" aria-label={x.t("الترتيب", "Sort")} data-submit>{[["new", x.t("الأحدث", "Newest")], ["low", x.t("الأرخص أول", "Lowest price")], ["high", x.t("الأغلى أول", "Highest price")]].map(([v, l]) => <option value={v} selected={v === d.sort}>{l}</option>)}</select><noscript><button>{x.t("رتّب", "Sort")}</button></noscript></form>;
 export const Nothing = ({ x }: { x: Ctx }) => <p class="empty">{x.t("ما لقينا شي بهالاسم. جرّب كلمة ثانية، أو", "Nothing by that name. Try another word, or")} <a href={go(x, "/shop")}>{x.t("شوف كل المنتجات", "see all products")}</a>.</p>;
+
+// ── parts that several templates say in the same way ──
+/** Currency pattern and decimals, for the few totals a page has to add up by itself before anything is in the basket. */
+export const sums = (x: Ctx) => ({ "data-cur": cash(x, 0).replace("0", "{}"), "data-dec": String(decimals(x.store.currency)) });
+/** Story, promises, questions, banner, contact and categories as plain text blocks. A template styles .said and may draw any of them itself. */
+export function Said({ x, s }: { x: Ctx; s: Section }): Child {
+  if (s.type === "story") { const text = storyText(x, s); return text && <section class={`said tale${s.image ? " withpic" : ""}`}><h2>{L(x, s, "title")}</h2><div><Paras text={text} /></div>{s.image && <Img x={x} src={s.image} />}</section>; }
+  if (s.type === "promises") return <section class="said vows"><ul>{pairs(L(x, s, "items")).map(([a, b]) => <li><strong>{a}</strong>{b && <span>{b}</span>}</li>)}</ul></section>;
+  if (s.type === "faq") return <section class="said faq"><h2>{L(x, s, "title")}</h2><div><Faq x={x} s={s} /></div></section>;
+  if (s.type === "categories") return <nav class="said kinds" aria-label={L(x, s, "title")}>{x.cats.map((k) => <a href={go(x, `/shop?cat=${encodeURIComponent(k.slug)}`)}>{nameOf(x, k)}</a>)}</nav>;
+  if (s.type === "banner") return <section class="said shout"><h2>{L(x, s, "title")}</h2><a class="btn" href={x.set.phone ? `tel:${x.set.phone}` : go(x, "/shop")}>{L(x, s, "button")}</a></section>;
+  if (s.type === "contact") return <section class="said talk"><h2>{L(x, s, "title")}</h2><p class="reach"><Contact x={x} /></p></section>;
+  return null;
+}

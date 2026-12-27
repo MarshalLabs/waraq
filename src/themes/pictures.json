@@ -79,6 +79,50 @@
 1000,
 684
 ],
+"hala/box": [
+1012,
+1012
+],
+"hala/caramel": [
+415,
+415
+],
+"hala/dark": [
+415,
+415
+],
+"hala/date": [
+415,
+415
+],
+"hala/hazel": [
+415,
+415
+],
+"hala/lokum": [
+415,
+415
+],
+"hala/maamoul": [
+415,
+415
+],
+"hala/milk": [
+415,
+415
+],
+"hala/pistachio": [
+415,
+415
+],
+"hala/ruby": [
+415,
+415
+],
+"hala/truffle": [
+415,
+415
+],
 "haraka/blue": [
 1200,
 542
@@ -242,6 +286,38 @@
 "haraka/white-6": [
 1200,
 1189
+],
+"jihaz/ball": [
+610,
+458
+],
+"jihaz/bar": [
+692,
+313
+],
+"jihaz/brick": [
+422,
+640
+],
+"jihaz/can": [
+441,
+537
+],
+"jihaz/light": [
+608,
+547
+],
+"jihaz/mini": [
+424,
+511
+],
+"jihaz/over": [
+647,
+587
+],
+"jihaz/slim": [
+342,
+569
 ],
 "jumla/blueglove": [
 800,
@@ -627,6 +703,38 @@
 599,
 516
 ],
+"subh/cream": [
+582,
+375
+],
+"subh/lip": [
+208,
+389
+],
+"subh/night": [
+582,
+378
+],
+"subh/oil": [
+388,
+635
+],
+"subh/serum": [
+388,
+635
+],
+"subh/sun": [
+434,
+642
+],
+"subh/toner": [
+352,
+663
+],
+"subh/wash": [
+430,
+681
+],
 "waraq/b1": [
 600,
 900
@@ -662,5 +770,85 @@
 "waraq/hero": [
 2000,
 1041
+],
+"zayy/blue": [
+908,
+580
+],
+"zayy/bucket": [
+1000,
+906
+],
+"zayy/field": [
+594,
+1000
+],
+"zayy/fuchsia": [
+1000,
+690
+],
+"zayy/glblack": [
+832,
+379
+],
+"zayy/glbrown": [
+903,
+420
+],
+"zayy/glred": [
+789,
+382
+],
+"zayy/green": [
+1000,
+975
+],
+"zayy/knot": [
+779,
+1000
+],
+"zayy/mustard": [
+757,
+1000
+],
+"zayy/night": [
+908,
+1000
+],
+"zayy/nude": [
+946,
+1000
+],
+"zayy/redbag": [
+1000,
+680
+],
+"zayy/rose": [
+539,
+1000
+],
+"zayy/round": [
+1000,
+903
+],
+"zayy/rust": [
+1000,
+664
+],
+"zayy/stripe": [
+604,
+1000
+],
+"zayy/teal": [
+1000,
+915
+],
+"zayy/velvet": [
+696,
+1000
+],
+"zayy/white": [
+915,
+1000
 ]
 }
