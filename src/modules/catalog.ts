@@ -50,7 +50,7 @@ export async function saveProduct(db: Db, p: ProductInput, variants: VariantInpu
     let vid = v.id;
     try {
       if (vid) {
-        const n = await db.run("update variants set title=$3, sku=$4, barcode=$5, price=$6, compare_at=$7, sort=$8, o1=$9, o2=$10, active=true where id=$1 and product_id=$2", [vid, id, v.title, v.sku, v.barcode, v.price, v.compare_at, sort, v.o1 ?? "", v.o2 ?? ""]);
+        const n = await db.run("update variants set title=$3, sku=coalesce(nullif($4,''),sku), barcode=$5, price=$6, compare_at=$7, sort=$8, o1=$9, o2=$10, active=true where id=$1 and product_id=$2", [vid, id, v.title, v.sku, v.barcode, v.price, v.compare_at, sort, v.o1 ?? "", v.o2 ?? ""]);
         if (!n) throw new UserError("الخيار غير موجود.", "The option does not exist.", 404);
       } else {
         vid = (await db.one("insert into variants(product_id, title, sku, barcode, price, compare_at, sort, o1, o2) values ($1,$2,$3,$4,$5,$6,$7,$8,$9) returning id",
