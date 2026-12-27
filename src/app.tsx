@@ -67,7 +67,7 @@ app.route("/s/:slug", store);
 app.use("/app/*", language, sameOrigin, signedIn); app.use("/app", language, sameOrigin, signedIn);
 app.route("/app/customers", people);
 app.route("/app", ask); app.route("/app", home); app.route("/app", grow); app.route("/app", office); app.route("/app", sell); app.route("/app", goods); app.route("/app", shop); app.route("/app", studio);
-for (const p of ["/", "/signup", "/login", "/mfa", "/logout", "/invite/*", "/forgot", "/reset/*", "/verify/*"]) app.use(p, language, sameOrigin);
+for (const p of ["/", "/templates", "/features", "/pricing", "/credits", "/signup", "/login", "/mfa", "/logout", "/invite/*", "/forgot", "/reset/*", "/verify/*"]) app.use(p, language, sameOrigin);
 app.route("/", pub);
 
 function fail(c: C, status: number, ar: string, en: string) {

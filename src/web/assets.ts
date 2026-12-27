@@ -16,6 +16,10 @@ assets.get("/demo/:shop{[a-z]+}/:file{[a-z0-9-]+\\.webp}", async (c) => {
   const b = await readFile(new URL(`demo/${c.req.param("shop")}/${c.req.param("file")}`, PUBLIC)).catch(() => null);
   return b ? c.body(new Uint8Array(b), 200, { "Content-Type": "image/webp", "Cache-Control": "public, max-age=604800" }) : c.notFound();
 });
+assets.get("/photos/:file{[a-z-]+\\.webp}", async (c) => {
+  const b = await readFile(new URL(`photos/${c.req.param("file")}`, PUBLIC)).catch(() => null);
+  return b ? c.body(new Uint8Array(b), 200, { "Content-Type": "image/webp", "Cache-Control": "public, max-age=604800" }) : c.notFound();
+});
 assets.get("/fonts/:file{[a-z0-9-]+\\.css}", async (c) => {
   const f = c.req.param("file").replace(".css", ""), dir = new URL(`${f}/`, FONT_DIR);
   if (!existsSync(dir)) return c.notFound();

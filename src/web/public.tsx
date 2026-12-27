@@ -1,4 +1,5 @@
 import { Landing } from "./landing.tsx";
+import { Credits, Features, Looks, Pricing } from "./site.tsx";
 import { storeUrl } from "../core/address.ts";
 import { config } from "../config.ts";
 import { Hono } from "hono";
@@ -21,10 +22,12 @@ const Err = () => <p class="err" role="alert" hidden></p>;
 
 /** Links to the sample shops appear only where those shops exist (the demo site). */
 const DEMO: Record<string, string> = { oud: "layl", waraq: "maktabti" }; let samples: Promise<Set<string>> | null = null;
-pub.get("/", async (c) => {
-  samples ??= Promise.all(THEMES.map(async (x) => ((await auth.tenantBySlug(DEMO[x.id] ?? x.id)) ? x.id : ""))).then((l) => new Set(l.filter(Boolean)));
-  const have = config.demo ? await samples : new Set<string>(); return c.html(<Landing c={c} demo={(id) => (have.has(id) ? storeUrl(DEMO[id] ?? id) : "")} />);
-});
+const demos = async () => { samples ??= Promise.all(THEMES.map(async (x) => ((await auth.tenantBySlug(DEMO[x.id] ?? x.id)) ? x.id : ""))).then((l) => new Set(l.filter(Boolean))); const have = config.demo ? await samples : new Set<string>(); return (id: string) => (have.has(id) ? storeUrl(DEMO[id] ?? id) : ""); };
+pub.get("/", async (c) => c.html(<Landing c={c} demo={await demos()} />));
+pub.get("/templates", async (c) => c.html(<Looks c={c} demo={await demos()} />));
+pub.get("/features", (c) => c.html(<Features c={c} />));
+pub.get("/pricing", (c) => c.html(<Pricing c={c} />));
+pub.get("/credits", (c) => c.html(<Credits c={c} />));
 
 /** Arabic letters to a web address: "محل سارة" becomes "mhl-sara". The owner can change it. */
 const LATIN: Record<string, string> = { ا: "a", أ: "a", إ: "e", آ: "a", ب: "b", ت: "t", ث: "th", ج: "j", ح: "h", خ: "kh", د: "d", ذ: "th", ر: "r", ز: "z", س: "s", ش: "sh", ص: "s", ض: "d", ط: "t", ظ: "z", ع: "a", غ: "gh", ف: "f", ق: "q", ك: "k", ل: "l", م: "m", ن: "n", ه: "h", ة: "a", و: "o", ي: "i", ى: "a", ئ: "e", ؤ: "o", ء: "" };
@@ -49,7 +52,7 @@ pub.get("/signup", async (c) => {
     </form><p class="alt">{t("عندك حساب؟", "Have an account?")} <a href="/login">{t("ادخل", "Log in")}</a></p></main>
     <aside aria-hidden="true"><p class="looks">{t("شكل", "The look:")} <b data-look-name>{t(...look.name)}</b>. {t("بتغيّره وقت ما بدك.", "Change it any time.")}</p><div class="win"><p><b data-shopname data-empty={t("محلك", "Your shop")}>{shop || t("محلك", "Your shop")}</b><bdi dir="ltr">{before}<span data-slug>{slug || "my-shop"}</span>{after}</bdi></p><img src={`/assets/demo/shots/${look.id}.webp`} alt="" width="960" height="2250" data-look-now /></div></aside></Page>);
 });
-const RESERVED = new Set("www app api admin panel mail login shop store help support status static assets cdn kolshi waraq test".split(" "));
+const RESERVED = new Set("templates features pricing credits signup www app api admin panel mail login shop store help support status static assets cdn kolshi waraq test".split(" "));
 pub.post("/signup", async (c) => {
   const f = await form(c), m = meta(c); await auth.limit(`signup:${m.ip}`, 8, 3600);
   const email = str(f, "email", 200).toLowerCase(), slug = str(f, "slug", 40).toLowerCase() || (await freeAddress(str(f, "shop", 40))), [country, currency] = oneOf(f.place, ["JO-JOD", "PS-ILS", "PS-JOD", "SA-SAR", "AE-AED", "EG-EGP"]).split("-"), shop = required(f, "shop", "اسم المتجر", "the shop name", 80), name = required(f, "name", "اسمك", "your name", 80), th = oneOf(f.theme, THEMES.map((x) => x.id));
