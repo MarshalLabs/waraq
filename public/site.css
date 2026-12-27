@@ -71,3 +71,4 @@ section.live{background:var(--soft);color:var(--ink);margin-top:var(--gap)}secti
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 @media(min-width:861px){.day article:not(:nth-of-type(2)) figcaption{justify-content:flex-start}}
 .wordmark{display:block;color:var(--ink)}
+.names a{direction:ltr;text-align:end}[dir=rtl] .names a{text-align:right}

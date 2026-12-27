@@ -2,58 +2,55 @@
 
 The public pages and the sample shops use real photographs. A real shop uses its own photos. The same list is shown to visitors at `/credits`, from `src/web/credits.json`.
 
-- **Flickr photographers**, CC BY 2.0: credit is required wherever the picture is shown, so keep the caption or the link to `/credits`. We cropped, resized and removed some backgrounds.
+- **Pexels photographers**, [Pexels licence](https://www.pexels.com/license/): free for commercial use, credit not required (we give it anyway). Do not suggest that the people or brands shown endorse Waraq, and do not use a picture as a logo.
 - **Amazon Berkeley Objects (ABO)**, © Amazon.com, CC BY 4.0, [amazon-berkeley-objects.s3.amazonaws.com](https://amazon-berkeley-objects.s3.amazonaws.com/index.html). Backgrounds were removed and invented names given. Amazon and its brands have nothing to do with Waraq.
 - **Book covers** (`demo/waraq/b1` to `b8`) are our own drawings.
 
 The licences cover the photographs, not the brands or objects in them. Before using one in paid advertising, replace those that show a recognisable product or person.
 
-## Photographs added in the sixth version
+## Photographs
 
 | File | By | Original | Licence |
 |---|---|---|---|
-| `demo/oud/anbar` | Nacho | [Frasco](https://www.flickr.com/photos/gonmi/13466893944) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
-| `demo/oud/ward` | Jean-Pierre Louis | [Bales+Louis83](https://www.flickr.com/photos/jplouis/5024354220/) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
-| `demo/oud/oud` | MahPadilha | [the smallest bottle](https://www.flickr.com/photos/mah_aaah/9527753620) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
-| `demo/oud/nada` | Manuel | [pomo](https://www.flickr.com/photos/martius/14332248930) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
-| `demo/subh/olive` | Boring Soap | [Two bars of Boring Soap](https://www.flickr.com/photos/boringsoap/5094566080) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
-| `demo/subh/laurel` | Yuko Hara | [IMGP9547](https://www.flickr.com/photos/yuko_ppp/4212496832) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
-| `demo/subh/orange` | Javier Lastras | [Dulce de Membrillo](https://www.flickr.com/photos/jlastras/4086830283) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
-| `demo/subh/honey` | a- kang | [柔膚順髮_精油皂](https://www.flickr.com/photos/akang/336483509) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
-| `demo/subh/carrot` | Richard North | [Red leicester](https://www.flickr.com/photos/richardnorth/7696750100) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
-| `demo/subh/charcoal` | Kanko* | [sweet bean jelly / 羊羹](https://www.flickr.com/photos/kankan/77928937) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
-| `demo/subh/four` | Yuko Hara | [IMGP9677](https://www.flickr.com/photos/yuko_ppp/4533909043) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
-| `demo/subh/basket` | Photodiary of an Endless Summer | [Saját készítésű, természetes szappanjaink](https://www.flickr.com/photos/cili-krisztian/1124302934) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
-| `demo/hala/dark` | Karen | [Charles chocolates](https://www.flickr.com/photos/misbehave/306172779) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
-| `demo/hala/milk` | Jeffrey Kontur | [P7185764](https://www.flickr.com/photos/jeff_kontur/9794502244) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
-| `demo/hala/ruby` | yoppy | [Decadence du Chocolat](https://www.flickr.com/photos/spilt-milk/5585823704) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
-| `demo/hala/pistachio` | yoppy | [Decadence du Chocolat](https://www.flickr.com/photos/spilt-milk/5585823704) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
-| `demo/hala/truffle` | Jeremy Keith | [Chocolate and olive oil truffles](https://www.flickr.com/photos/adactio/8287722719) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
-| `demo/hala/hazel` | srslyguys | [Bespoke Chocolates' Pretzel-Covered Sea Salt Caramel Truffle](https://www.flickr.com/photos/srslyguys/7158197957) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
-| `demo/hala/caramel` | Mike McCune | [Ghost Chili Chocolate](https://www.flickr.com/photos/mccun934/4501488612) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
-| `demo/hala/baklava` | Breville USA | [Baklava_09of10](https://www.flickr.com/photos/breville/8735192963) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
-| `demo/hala/date` | Dana Moos | [coconut macaroons](https://www.flickr.com/photos/dana_moos/5883599987) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
-| `demo/hala/coconut` | Joanna Slodownik | [Yummy Date Nut Cookies](https://www.flickr.com/photos/greensmoothies/7823562798) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
-| `demo/hala/white` | Rev Stan | [Still life: Chocolate retouched](https://www.flickr.com/photos/revstan/4772448516) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
-| `demo/hala/box` | Kimberly Vardeman | [Godiva Truffles](https://www.flickr.com/photos/kimberlykv/3841082785) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
-| `demo/bunn/c1` | Sammy Zimmermanns | [Tchibo Rarität Kenya Gikanda 002](https://www.flickr.com/photos/baynado/9740574404) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
-| `demo/bunn/c2` | Andreas Poike | [Coffee beans and a scoop](https://www.flickr.com/photos/andreas_poike/14563083717) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
-| `demo/bunn/c3` | Umer Shabib | [Coffee Beans](https://www.flickr.com/photos/8896706@N05/6149598235) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
-| `demo/bunn/c4` | Jessica Spengler | [First attempt at roasting beans](https://www.flickr.com/photos/wordridden/8277518057) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
-| `demo/bunn/c5` | Neil Conway | [Untitled](https://www.flickr.com/photos/neilconway/4715244279) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
-| `demo/bunn/c6` | Martin Pettitt | [Christmas Market, Coffee Beans](https://www.flickr.com/photos/mdpettitt/8261303693) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
-| `demo/bunn/hero` | Breville USA | [Mug Shots with George Howell](https://www.flickr.com/photos/breville/16319075633) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
-| `demo/waraq/hero` | Andrew Hyde | [Untitled](https://www.flickr.com/photos/bouldair/7994664135) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
-| `photos/leather` | Barbara Brannon | [PLAINS_JWBeesonInShop2](https://www.flickr.com/photos/barbarabrannon/14440056780) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
-| `photos/shoe` | LG전자 | [LG전자 '꿈을 그린 운동화' 재능기부활동 전개](https://www.flickr.com/photos/lge/9289538535) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
-| `photos/parcels` | Jirka Matousek | [Angel-in-Us Cafe, Seoul, South Korea](https://www.flickr.com/photos/jirka_matousek/8405995659) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
-| `photos/van` | Epic Fireworks | [Epic Fireworks - back of a van packed with our fabtastic epic fireworks, ready for diwali](https://www.flickr.com/photos/epicfireworks/2929310556) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
-| `photos/sums` | John Liu | [Financial gain (38/365)](https://www.flickr.com/photos/8047705@N02/5427063703) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
-| `photos/souk` | Valdiney Pimenta | [Temperos de Marrakesh](https://www.flickr.com/photos/valdiney/8469767136) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
-| `photos/sewing` | Rein De Grieve | [Story in pictures](https://www.flickr.com/photos/128346530@N04/15952856479) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
-| `photos/books` | Lucas Theis | [Untitled](https://www.flickr.com/photos/lucastheis/15174213272) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
-| `photos/cup` | Breville USA | [Mug Shots with George Howell](https://www.flickr.com/photos/breville/16319075633) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
-| `photos/clay` | COD Newsroom | [Artist Tony Merino Residency at College of DuPage 6](https://www.flickr.com/photos/codnewsroom/13127999754) | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
+| `photos/leather` | cottonbro studio | [Rolling a leather hide](https://www.pexels.com/photo/6653229/) | [Pexels](https://www.pexels.com/license/) |
+| `photos/shoe` | Kampus Production | [Taking a photo of a pair of shoes](https://www.pexels.com/photo/7857494/) | [Pexels](https://www.pexels.com/license/) |
+| `photos/parcels` | Kampus Production | [A parcel ready to go](https://www.pexels.com/photo/7857534/) | [Pexels](https://www.pexels.com/license/) |
+| `photos/van` | Pavel Danilyuk | [A deliveryman arranging packages](https://www.pexels.com/photo/6407525/) | [Pexels](https://www.pexels.com/license/) |
+| `photos/sums` | kaboompics | [Receipts and a calculator](https://www.pexels.com/photo/7680736/) | [Pexels](https://www.pexels.com/license/) |
+| `photos/souk` | Quintin Gellar | [A sale in the market](https://www.pexels.com/photo/696205/) | [Pexels](https://www.pexels.com/license/) |
+| `photos/cup` | Anna Tarazevich | [Pouring a latte](https://www.pexels.com/photo/4927239/) | [Pexels](https://www.pexels.com/license/) |
+| `demo/oud/anbar` | Alesia Kozik | [Perfume bottle on a green leaf](https://www.pexels.com/photo/7796317/) | [Pexels](https://www.pexels.com/license/) |
+| `demo/oud/ward` | Magali Guimarães | [Red glass perfume bottle](https://www.pexels.com/photo/5209473/) | [Pexels](https://www.pexels.com/license/) |
+| `demo/oud/nada` | Mikhail Nilov | [Perfume bottle on grey stones](https://www.pexels.com/photo/7814957/) | [Pexels](https://www.pexels.com/license/) |
+| `demo/oud/oud` | Suhas Hanjar | [Glass perfume bottle on fabric](https://www.pexels.com/photo/36779956/) | [Pexels](https://www.pexels.com/license/) |
+| `demo/subh/olive` | Amira Adreicikaite | [Handmade soap bars near a tulip](https://www.pexels.com/photo/16263605/) | [Pexels](https://www.pexels.com/license/) |
+| `demo/subh/laurel` | Ümran Gün | [A handmade bar of soap](https://www.pexels.com/photo/8014392/) | [Pexels](https://www.pexels.com/license/) |
+| `demo/subh/orange` | Los Muertos Crew | [Leaves around a bar of soap](https://www.pexels.com/photo/7615806/) | [Pexels](https://www.pexels.com/license/) |
+| `demo/subh/honey` | Daniel & Hannah Snipes | [Handmade soap in two hands](https://www.pexels.com/photo/32565198/) | [Pexels](https://www.pexels.com/license/) |
+| `demo/subh/carrot` | Antoni Shkraba | [Stacked soap bars](https://www.pexels.com/photo/6187525/) | [Pexels](https://www.pexels.com/license/) |
+| `demo/subh/charcoal` | Los Muertos Crew | [Soap bars on a tray](https://www.pexels.com/photo/7615808/) | [Pexels](https://www.pexels.com/license/) |
+| `demo/subh/four` | Sydnee More | [Organic soap bars](https://www.pexels.com/photo/6930861/) | [Pexels](https://www.pexels.com/license/) |
+| `demo/subh/basket` | Sydnee More | [Soap bars of different colours](https://www.pexels.com/photo/6930879/) | [Pexels](https://www.pexels.com/license/) |
+| `demo/hala/dark` | Anna Tarazevich | [Halves of chocolate](https://www.pexels.com/photo/6036358/) | [Pexels](https://www.pexels.com/license/) |
+| `demo/hala/milk` | Anthony Rahayel | [Assorted chocolate truffles](https://www.pexels.com/photo/38444667/) | [Pexels](https://www.pexels.com/license/) |
+| `demo/hala/ruby` | Olenka Pasichnyk | [A box of pralines](https://www.pexels.com/photo/14275692/) | [Pexels](https://www.pexels.com/license/) |
+| `demo/hala/pistachio` | Filipa Moreira | [Pistachio chocolate bars](https://www.pexels.com/photo/31306673/) | [Pexels](https://www.pexels.com/license/) |
+| `demo/hala/truffle` | Vladimir Gladkov | [Chocolate truffles on a plate](https://www.pexels.com/photo/6213662/) | [Pexels](https://www.pexels.com/license/) |
+| `demo/hala/hazel` | amine photographe | [Various pralines](https://www.pexels.com/photo/20875020/) | [Pexels](https://www.pexels.com/license/) |
+| `demo/hala/caramel` | Olenka Pasichnyk | [Pralines in paper cups](https://www.pexels.com/photo/14275685/) | [Pexels](https://www.pexels.com/license/) |
+| `demo/hala/baklava` | Hkn clk | [Baklava with pistachio](https://www.pexels.com/photo/30945420/) | [Pexels](https://www.pexels.com/license/) |
+| `demo/hala/date` | Mihaela Triboi | [White chocolate dates](https://www.pexels.com/photo/29609856/) | [Pexels](https://www.pexels.com/license/) |
+| `demo/hala/coconut` | ROMAN ODINTSOV | [Chocolate balls with coconut](https://www.pexels.com/photo/5150163/) | [Pexels](https://www.pexels.com/license/) |
+| `demo/hala/white` | Anthony Rahayel | [Assorted chocolate truffles](https://www.pexels.com/photo/38444667/) | [Pexels](https://www.pexels.com/license/) |
+| `demo/hala/box` | Anthony Rahayel | [Assorted chocolate truffles](https://www.pexels.com/photo/38444667/) | [Pexels](https://www.pexels.com/license/) |
+| `demo/bunn/c1` | Pasi Mämmelä | [Roasted coffee beans](https://www.pexels.com/photo/36249837/) | [Pexels](https://www.pexels.com/license/) |
+| `demo/bunn/c2` | Scott Platt | [Coffee beans on white](https://www.pexels.com/photo/33015766/) | [Pexels](https://www.pexels.com/license/) |
+| `demo/bunn/c3` | Jaspreet Kalsi | [Cardamom](https://www.pexels.com/photo/8217944/) | [Pexels](https://www.pexels.com/license/) |
+| `demo/bunn/c4` | Yasin Onuş | [A sack of roasted coffee](https://www.pexels.com/photo/35994486/) | [Pexels](https://www.pexels.com/license/) |
+| `demo/bunn/c5` | Polina Tankilevitch | [Coffee beans](https://www.pexels.com/photo/4109744/) | [Pexels](https://www.pexels.com/license/) |
+| `demo/bunn/c6` | Mariya Eskina | [Coffee beans and a scoop](https://www.pexels.com/photo/19166198/) | [Pexels](https://www.pexels.com/license/) |
+| `demo/bunn/hero` | Cemrecan Yurtman | [Latte art in a cafe](https://www.pexels.com/photo/30226603/) | [Pexels](https://www.pexels.com/license/) |
+| `demo/waraq/hero` | Zeynep Ladin Üstündağ | [An Istanbul bookstore](https://www.pexels.com/photo/29192398/) | [Pexels](https://www.pexels.com/license/) |
 | `demo/rukn/sofa` | Amazon.com | [Rivet Revolve Modern Upholstered Sofa Bed, 70"W, Linen](https://amazon-berkeley-objects.s3.amazonaws.com/index.html) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | `demo/rukn/swivel` | Amazon.com | [Amazon Brand – Rivet Blanchard Living Room Chair with Swivel Base, 40"H, Leather, Cognac](https://amazon-berkeley-objects.s3.amazonaws.com/index.html) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | `demo/rukn/swivel-2` | Amazon.com | [Amazon Brand – Rivet Blanchard Living Room Chair with Swivel Base, 40"H, Leather, Cognac](https://amazon-berkeley-objects.s3.amazonaws.com/index.html) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |

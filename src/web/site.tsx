@@ -30,9 +30,9 @@ export const Free = ({ c }: { c: C }) => <small class="free">{c.var.t(`${TRIAL_D
 /** A real photograph with its photographer underneath. */
 export function Photo({ c, name, alt, cls, now, note }: { c: C; name: string; alt: string; cls?: string; now?: boolean; note?: string }) {
   const by = CREDITS.find((x) => x.file === `photos/${name}`);
-  return <figure class={cls}><img src={`/assets/photos/${name}.webp`} srcset={`/assets/photos/${name}-s.webp 480w, /assets/photos/${name}.webp 1024w`} sizes="(max-width:860px) 100vw, 55vw" alt={alt} width="1024" height="683" loading={now ? "eager" : "lazy"} decoding="async" {...(now ? { fetchpriority: "high" } : {})} />{by && <figcaption>{note && <span>{note}</span>}<a href="/credits">{c.var.t("تصوير", "Photo:")} <bdi>{by.author}</bdi></a></figcaption>}</figure>;
+  return <figure class={cls}><img src={`/assets/photos/${name}.webp`} srcset={`/assets/photos/${name}-s.webp 480w, /assets/photos/${name}-m.webp 960w, /assets/photos/${name}.webp 1800w`} sizes="(max-width:860px) 100vw, 55vw" alt={alt} width="1800" height="1200" loading={now ? "eager" : "lazy"} decoding="async" {...(now ? { fetchpriority: "high" } : {})} />{by && <figcaption>{note && <span>{note}</span>}<a href="/credits">{c.var.t("تصوير", "Photo:")} <bdi>{by.author}</bdi></a></figcaption>}</figure>;
 }
-export const Last = ({ c, title }: { c: C; title?: string }) => <section class="last"><div><h2>{title ?? c.var.t("شو بدّك تسمّيه؟", "What will you call it?")}</h2><Ask c={c} /><Free c={c} /></div><Photo c={c} name="souk" alt={c.var.t("محل بهارات بسوق", "A spice shop in a market")} /></section>;
+export const Last = ({ c, title }: { c: C; title?: string }) => <section class="last"><div><h2>{title ?? c.var.t("شو بدّك تسمّيه؟", "What will you call it?")}</h2><Ask c={c} /><Free c={c} /></div><Photo c={c} name="souk" alt={c.var.t("بائع بيسلّم زبون غرضه بالسوق", "A seller handing goods to a buyer in the market")} /></section>;
 
 /* ---- templates ---- */
 const KIND: [string, Two, string[]][] = [["wear", ["لبس وإكسسوار", "Clothes and accessories"], ["haraka", "zayy", "dahab"]], ["food", ["أكل وقهوة", "Food and coffee"], ["bunn", "hala", "khudra"]], ["care", ["عطور وعناية", "Perfume and care"], ["oud", "subh"]], ["home", ["بيت وأجهزة", "Home and devices"], ["rukn", "jihaz"]], ["more", ["كتب وجملة", "Books and wholesale"], ["waraq", "jumla"]]];
@@ -56,19 +56,19 @@ export function Looks({ c, demo }: { c: C; demo: (id: string) => string }) {
 /* ---- what it does, in the order of a shop's day ---- */
 interface Part { id: string; name: Two; lead: Two; photo: string; alt: Two; shot: string; things: [Two, Two][] }
 const PARTS: Part[] = [
-  { id: "sell", name: ["بيع", "Sell"], lead: ["متجر بتبنيه بالسحب، وصفحات للإعلانات، وكاشير للمحل.", "A shop you build by dragging, pages for ads, and a counter for your store."], photo: "shoe", alt: ["حذاء عم يتزيّن باليد", "A shoe being decorated by hand"], shot: "studio", things: [
+  { id: "sell", name: ["بيع", "Sell"], lead: ["متجر بتبنيه بالسحب، وصفحات للإعلانات، وكاشير للمحل.", "A shop you build by dragging, pages for ads, and a counter for your store."], photo: "shoe", alt: ["صاحبة متجر بتصوّر حذاء بالموبايل", "A shop owner taking a photo of shoes with a phone"], shot: "studio", things: [
     [["عدّل متجرك", "Edit your shop"], ["29 عنصر جاهز. اسحب، واكبس على أي كلمة لتغيّرها. كل خطوة بترجع.", "29 ready parts. Drag them, and press any word to change it. Every step can be undone."]],
     [["العروض", "Offers"], ["اشترِ 2 وخذ الثالثة، أو توصيل مجاني فوق مبلغ. السلة بتحسبها.", "Buy 2 get 1, or free delivery above a sum. The cart works it out."]],
     [["الأسعار كلها بصفحة", "All prices on one page"], ["نزّلها 10% بكبسة، شوفها، وبعدين احفظ.", "Take 10% off with one press, look, then save."]],
     [["آراء الزبائن", "Reviews"], ["بس اللي استلم طلبه بيقدر يكتب.", "Only people who received an order can write."]],
     [["الكاشير", "Counter"], ["بيبيع من نفس المخزون، وبيشتغل بدون إنترنت.", "Sells from the same stock, and works offline."]]] },
-  { id: "deliver", name: ["وصّل", "Deliver"], lead: ["من أول ما يوصلك الطلب، لحد ما يرجعلك حقه من المندوب.", "From the moment an order arrives until the courier hands you its money."], photo: "van", alt: ["سيارة توصيل فيها كراتين", "A delivery van full of boxes"], shot: "board", things: [
+  { id: "deliver", name: ["وصّل", "Deliver"], lead: ["من أول ما يوصلك الطلب، لحد ما يرجعلك حقه من المندوب.", "From the moment an order arrives until the courier hands you its money."], photo: "van", alt: ["مندوب بيرتّب الكراتين بسيارة التوصيل", "A courier arranging boxes in the van"], shot: "board", things: [
     [["لوح الطلبات", "Orders board"], ["اسحب الطلب للعمود اللي بعده. المخزون والفاتورة بيتعدّلوا معه.", "Drag an order to the next column. Stock and invoice follow."]],
     [["رح يستلم؟", "Will they accept?"], ["بنعلّملك على اللي رفض قبل، قبل ما تشحنله.", "We mark buyers who refused before, so you know before you ship."]],
     [["الدفع عند الاستلام", "Cash on delivery"], ["بكل الخطط، وهو أول خيار مش خيار مخفي.", "On every plan, and the first choice, not a hidden one."]],
     [["حساب المندوب", "Courier's account"], ["كل شركة، شو معها من مصاريك، طلب طلب.", "What each courier holds of your money, order by order."]],
     [["بوالص الشحن", "Shipping slips"], ["اختار الطلبات واطبعها كلها مرة وحدة.", "Pick the orders and print them all at once."]]] },
-  { id: "count", name: ["احسب", "Count"], lead: ["الدفاتر بتنكتب من الطلبات نفسها. إنت بس بتقرا الرقم.", "The books are written from the orders themselves. You only read the number."], photo: "sums", alt: ["آلة حاسبة وقطع نقدية", "A calculator and coins"], shot: "reports", things: [
+  { id: "count", name: ["احسب", "Count"], lead: ["الدفاتر بتنكتب من الطلبات نفسها. إنت بس بتقرا الرقم.", "The books are written from the orders themselves. You only read the number."], photo: "sums", alt: ["فواتير وآلة حاسبة على المكتب", "Receipts and a calculator on a desk"], shot: "reports", things: [
     [["الربح الحقيقي", "Real profit"], ["بعد البضاعة والتوصيل والرواتب والإعلانات.", "After goods, delivery, salaries and ads."]],
     [["المخزون", "Stock"], ["بيحكيلك شو قرب يخلص، وكم تطلب.", "Tells you what is running out, and how much to buy."]],
     [["الفواتير", "Invoices"], ["مع ملف جوفوترة جاهز للأردن.", "With the JoFotara file ready for Jordan."]],
@@ -138,10 +138,10 @@ export const Doubts = ({ c }: { c: C }) => { const { t } = c.var; return <sectio
 
 /* ---- who took the pictures ---- */
 export function Credits({ c }: { c: C }) {
-  const { t } = c.var, group = (own: boolean) => CREDITS.filter((x) => x.license.includes("/by/2.0") === own);
-  return <Shell c={c} on="/credits" title={t("أصحاب الصور", "Photo credits")} desc={t("المصوّرين اللي صورهم بالموقع.", "The photographers whose pictures are on this site.")}>
-    <header class="top"><h1>{t("أصحاب الصور", "Photo credits")}</h1><p>{t("هاي صور حقيقية لناس سمحوا باستعمالها مع ذكر اسمهم. قصّيناها وصغّرناها، وشلنا خلفية بعضها.", "These are real photographs whose authors allow reuse with credit. We cropped and resized them, and removed some backgrounds.")}</p></header>
-    <section class="names"><ul>{group(true).map((x) => <li><img src={`/assets/${x.file}-s.webp`} alt="" width="96" height="72" loading="lazy" /><span><b><bdi>{x.author}</bdi></b><a href={x.url} target="_blank" rel="noopener nofollow"><bdi>{x.title || "Flickr"}</bdi></a></span></li>)}</ul>
-      <p>{t("كلها من Flickr برخصة", "All from Flickr, under")} <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener">CC BY 2.0</a>. {t(`وصور ${group(false).length} قطعة أثاث وجهاز، وبضاعة باقي المحلات، من`, `Pictures of ${group(false).length} pieces of furniture and devices, and the goods in the other shops, come from`)} <a href="https://amazon-berkeley-objects.s3.amazonaws.com/index.html" target="_blank" rel="noopener">Amazon Berkeley Objects</a> {t("برخصة", "under")} <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. {t("أغلفة الكتب من تصميمنا.", "The book covers are our own.")}</p></section>
+  const { t } = c.var, group = (own: boolean) => CREDITS.filter((x) => (x.src === "pexels") === own);
+  return <Shell c={c} on="/credits" title={t("أصحاب الصور", "Photo credits")} desc={t("صور حقيقية بعدسة مصوّرين.", "The photographers whose pictures are on this site.")}>
+    <header class="top"><h1>{t("أصحاب الصور", "Photo credits")}</h1><p>{t("هاي صور حقيقية سمحوا أصحابها باستعمالها. قصّيناها وصغّرناها، وشلنا خلفية بعضها.", "These are real photographs whose authors allow reuse. We cropped and resized them, and removed some backgrounds.")}</p></header>
+    <section class="names"><ul>{group(true).map((x) => <li><img src={`/assets/${x.file}-s.webp`} alt="" width="96" height="72" loading="lazy" /><span><b><bdi>{x.author}</bdi></b><a href={x.url} target="_blank" rel="noopener nofollow"><bdi>{x.title}</bdi></a></span></li>)}</ul>
+      <p>{t("كلها من Pexels، حسب", "All from Pexels, under")} <a href="https://www.pexels.com/license/" target="_blank" rel="noopener">{t("رخصتها", "its licence")}</a>. {t(`وصور ${group(false).length} قطعة أثاث وجهاز، وبضاعة باقي المحلات، من`, `Pictures of ${group(false).length} pieces of furniture and devices, and the goods in the other shops, come from`)} <a href="https://amazon-berkeley-objects.s3.amazonaws.com/index.html" target="_blank" rel="noopener">Amazon Berkeley Objects</a> {t("برخصة", "under")} <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. {t("أغلفة الكتب من تصميمنا.", "The book covers are our own.")}</p></section>
   </Shell>;
 }
