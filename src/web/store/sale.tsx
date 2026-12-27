@@ -10,7 +10,12 @@ import { I, Img, L, Paras, cash, nameOf, pairs, pics, tint, vars, type Ctx } fro
 import { cookieOpts, done, fmtDate, form, word, type C, type Env } from "../http.tsx";
 import { int } from "../../core/util.ts";
 import { canPay } from "../../modules/pay.ts";
-import { Layout, OrderFields, PayWays } from "./view.tsx";
+import { Dressed, Layout, OrderFields, PayWays } from "./view.tsx";
+import { Badges, Shared } from "./parts.tsx";
+import type { Part, Section } from "../../themes/index.ts";
+import { lookSchema } from "../../themes/look.ts";
+import { salesParts } from "../../themes/elements.ts";
+import { whatsapp } from "../http.tsx";
 
 interface Tools { tenant: <T>(c: C, fn: (db: Db) => Promise<T>) => Promise<T>; ctx: (c: C, db: Db) => Promise<Ctx>; buyer: (c: C, f: Record<string, string>) => Promise<any>; zonesOf: (db: Db) => Promise<Row[]>; payWay: (db: Db, f: Record<string, string>, x: Ctx) => Promise<"cod" | "transfer" | "card">; finish: (c: C, o: { id: string; token: string }, card: boolean) => Promise<Response> }
 interface Offer { qty: number; price: number }
@@ -88,6 +93,27 @@ const SHAPES: Record<string, (s: Sale) => Child> = {
     <Promise_ s={s} /><Stack s={s} /><section class="s-close"><div><h2>{t("جرّبه بنفسك", "Try it yourself")}</h2><How s={s} /></div><Order s={s} /></section><Doubts s={s} /></>; },
 };
 
+// ── the parts only a sales page has, for pages the owner built by hand ──
+const Shots = ({ s }: { s: Sale }) => { const g = pics({ image: s.f.image ?? s.f.pimage, gallery: s.f.gallery }).slice(0, 6); return <figure class={`p-shots${s.f.cut && !s.f.image ? " cut" : ""}`} data-shots><Pic s={s} src={g[0]} now sizes="(max-width:860px) 100vw, 50vw" />{g.length > 1 && <div>{g.map((r, i) => <button type="button" aria-pressed={i === 0 ? "true" : "false"} aria-label={s.x.t(`صورة ${i + 1}`, `Picture ${i + 1}`)}><Pic s={s} src={r} sizes="90px" /></button>)}</div>}</figure>; };
+const Cost = ({ s }: { s: Sale }) => { const { x, f, offers } = s, now = offers[0].price, was = Math.max(f.price, f.compare_at ?? 0); return <p class="p-cost"><b data-price-now>{cash(x, now)}</b>{was > now && <><s>{cash(x, was)}</s><em>{x.t(`بتوفّر ${cash(x, was - now)}`, `You save ${cash(x, was - now)}`)}</em></>}</p>; };
+const Ask = ({ s }: { s: Sale }) => { const { x, f } = s, { phone } = x.set, to = phone && whatsapp(phone, x.store.country, x.t(`مرحبا، بدّي أطلب ${nameOf(x, f)}`, `Hello, I would like to order ${nameOf(x, f)}`)); return to ? <a class="btn ghost p-ask" href={to} rel="noopener">{x.t("أو اطلب على واتساب", "Or order on WhatsApp")}</a> : null; };
+const SALE: Partial<Record<Part["type"], (s: Sale, p: Part, form: boolean) => Child>> = {
+  /** `form` is true when no order form was put elsewhere on the page, so a page can never lose its order form. */
+  offer: (s, p, form) => { const { x } = s, title = s.v === "b" ? s.title : L(x, p, "title") || s.title, text = s.v === "b" ? s.pitch : L(x, p, "text") || s.pitch, side = p.shape === "side", label = L(x, p, "button") || x.t("اطلب الآن", "Order now"); return <section class={`p-offer ${side ? "p-side" : "p-center"}`}>{!side && <div class="p-say"><h1>{title}</h1><Paras text={text} /></div>}<Shots s={s} /><div class="p-buy">{side && <><h1>{title}</h1><Paras text={text} /></>}<Cost s={s} /><Limit s={s} />{side && form ? <Order s={s} /> : <><a class="btn go" href="#order">{label}</a><p class="p-calm">{x.t("ما بتدفع إشي هلأ. بتدفع لما يوصلك.", "You pay nothing now. You pay when it arrives.")}</p></>}<Badges x={x} items={L(x, p, "items")} /></div></section>; },
+  order: (s, p) => <section class="p-order"><div>{L(s.x, p, "title") && <h2>{L(s.x, p, "title")}</h2>}<p class="p-what"><Pic s={s} sizes="70px" /><span><strong>{nameOf(s.x, s.f)}</strong><b data-price-now>{cash(s.x, s.offers[0].price)}</b></span></p><Order s={s} /><Ask s={s} /></div></section>,
+  bundle: (s, p) => {
+    const { x, f } = s, rows = pairs(L(x, f, "stack")).map(([a, b, c]) => { let w = 0; try { w = c ? parseMoney(c, x.store.currency) : 0; } catch { w = 0; } return { a, b, w }; }), worth = rows.reduce((n, r) => n + r.w, 0), now = s.offers[0].price;
+    if (!rows.length) return x.preview ? <p class="x-hint">{x.t("اكتب شو بيوصل الزبون من إعدادات الصفحة، وبيظهر هون.", "Write what the buyer gets in the page settings and it appears here.")}</p> : null;
+    return <section class="p-bundle"><div><h2>{L(x, p, "title")}</h2><ul>{rows.map((r) => <li><strong>{r.a}</strong>{r.b && <span>{r.b}</span>}{r.w > 0 && <small>{x.t(`لحاله بـ ${cash(x, r.w)}`, `${cash(x, r.w)} alone`)}</small>}</li>)}</ul><dl>{worth > now && <><dt>{x.t("لو اشتريتهم كل واحد لحال", "Bought one by one")}</dt><dd><s>{cash(x, worth)}</s></dd></>}<dt class="t">{x.t("سعرهم مع بعض", "Together")}</dt><dd class="t">{cash(x, now)}</dd>{worth > now && <><dt class="g">{x.t("بتوفّر", "You save")}</dt><dd class="g">{cash(x, worth - now)}</dd></>}</dl>{L(x, p, "button") && <a class="btn go" href="#order">{L(x, p, "button")}</a>}</div></section>;
+  },
+  bar: (s, p) => { const { x, f } = s; return <aside class="p-bar" data-bar><Pic s={s} sizes="60px" /><span><small>{nameOf(x, f)}</small><b data-price-now>{cash(x, s.offers[0].price)}</b></span><a class="btn" href="#order">{L(x, p, "button") || x.t("اطلب الآن", "Order now")}</a></aside>; },
+};
+function Built({ s, parts }: { s: Sale; parts: Section[] }) {
+  // One order form only: a second one would send the first one's choices. Without any, it goes at the end.
+  let seen = false; const list = parts.filter((p) => p.type !== "order" || (!seen && (seen = true))), side = list.some((p) => p.type === "offer" && (p as Part).shape === "side"), all = seen || side ? list : [...list, { type: "order", title_ar: "اطلبه هون", title_en: "Order here" } as Part];
+  let used = false; return <Dressed x={s.x} sections={all} draw={(p) => { const own = SALE[p.type as Part["type"]]; if (!own) return Shared({ x: s.x, s: p as Part }); const form = p.type === "offer" && !seen && !used; if (form) used = true; return own(s, p as Part, form); }} />;
+}
+
 export function mountSales(store: Hono<Env>, { tenant, ctx, buyer, zonesOf, payWay, finish }: Tools) {
   store.get("/f/:f", (c) => tenant(c, async (db) => {
     const x = await ctx(c, db);
@@ -100,6 +126,9 @@ export function mountSales(store: Hono<Env>, { tenant, ctx, buyer, zonesOf, payW
     let v = ""; if (f.testing && f.b_title_ar) { const k = `pv_${f.id.slice(0, 8)}`, had = getCookie(c, k), ask = x.preview ? c.req.query("v") : undefined; v = ask === "a" || ask === "b" ? ask : had === "a" || had === "b" ? had : Math.random() < 0.5 ? "a" : "b"; if (!had && !x.preview) setCookie(c, k, v, { ...cookieOpts, path: x.base || "/", maxAge: 30 * 86400 }); }
     if (!x.preview) { hit(c.get("store").id, `f:${f.id}`); if (v) hit(c.get("store").id, `f:${f.id}:${v}`); }
     const offers = offersOf(f, f.price), b = v === "b", s: Sale = { x, f, offers, best: bestOf(offers), over: isOver(f), bump, opts, zones: await zonesOf(db), v, title: L(x, f, b ? "b_title" : "title"), pitch: L(x, f, b && f.b_pitch_ar ? "b_pitch" : "pitch"), card: await canPay(db) };
+    const made = x.preview ? f.design_draft ?? f.design : f.design, parts: Section[] | null = made?.sections ?? (["box", "column"].includes(f.layout) || (x.preview && c.req.query("parts")) ? salesParts(f) : null);
+    if (made?.look) x.look = { ...x.look, ...lookSchema.catch({}).parse(made.look) };
+    if (parts) return c.html(<Layout x={x} title={s.title} desc={s.pitch} noindex={x.preview} bare page="sale"><div class={`sale built ${tint(x, f)}`}><Built s={s} parts={parts} /></div></Layout>);
     return c.html(<Layout x={x} title={s.title} desc={s.pitch} noindex={x.preview} bare page="sale"><div class={`sale s-${f.layout} ${tint(x, f)}`}>{(SHAPES[f.layout] ?? SHAPES.direct)(s)}<Bar s={s} /></div></Layout>);
   }));
   store.post("/f/:f", async (c) => {

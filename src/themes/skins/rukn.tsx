@@ -18,7 +18,7 @@ export const rukn: Skin = {
   Foot: ({ x }) => <footer class="foot"><div><Brand x={x} /><p>{L(x, x.set, "tagline")}</p></div><nav><Links x={x} n={6} /></nav><div><Contact x={x} /></div><div><Legal x={x} /></div></footer>,
   home: (x, sections, d) => {
     let h1 = false;
-    return <>{sections.map((s) => {
+    return sections.map((s) => {
       if (s.type === "hero") {
         const H = h1 ? "h2" : "h1"; h1 = true; const spots = (s.spots ?? []).map((k) => ({ ...k, p: d.all.find((p) => p.slug === k.slug) })).filter((k) => k.p), lead = d.all.find((p) => p.free > 0);
         return <section class={s.image ? "room" : "room plain"}>{s.image ? <div class="frame" data-pan><div class="photo"><Img x={x} src={s.image} sizes="(max-width:800px) 180vw, 100vw" now />{spots.map((k) => <details class={`spot ${vars(x, { x: `${k.x}%`, y: `${k.y}%` })}${k.x < 30 ? " a" : k.x > 65 ? " z" : ""}`} name="spot"><summary aria-label={nameOf(x, k.p!)}><i></i></summary><a href={to(x, k.p!)}><strong>{nameOf(x, k.p!)}</strong><Price x={x} p={k.p!} /><span>{x.t("شوف القطعة", "See the piece")}</span></a></details>)}</div></div> : lead && <a class="lead" href={to(x, lead)}><Img x={x} src={lead.image} sizes="60vw" now /></a>}
@@ -31,7 +31,7 @@ export const rukn: Skin = {
       if (s.type === "faq") return <section class="wrap narrow faq"><h2>{L(x, s, "title")}</h2><Faq x={x} s={s} /></section>;
       if (s.type === "banner") return <section class="wrap talk"><h2>{L(x, s, "title")}</h2><a class="btn" href={x.set.phone ? `tel:${x.set.phone}` : go(x, "/shop")}>{L(x, s, "button")}</a></section>;
       return <section class="wrap talk"><h2>{L(x, s, "title")}</h2><p class="reach"><Contact x={x} /></p></section>;
-    })}</>;
+    });
   },
   list: (x, d) => <><header class="listhead"><h1>{d.title}</h1><div><SearchBox x={x} value={d.q} /><Sorter x={x} d={d} /></div></header>{d.list.length ? <div class="loose">{d.list.map((p) => <Piece x={x} p={p} />)}</div> : <Nothing x={x} />}</>,
   product: (x, d) => {

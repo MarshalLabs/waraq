@@ -27,7 +27,7 @@ export const haraka: Skin = {
   Foot: ({ x }) => <footer class="foot"><p class={`giant ${giant(x, nameOf(x, x.set))}`}>{nameOf(x, x.set)}</p><div><p>{L(x, x.set, "tagline")}</p><p><Contact x={x} /></p><p><Legal x={x} /></p></div></footer>,
   home: (x, sections, d) => {
     let h1 = false;
-    return <>{sections.map((s) => {
+    return sections.map((s) => {
       if (s.type === "products") return <>{source(s, d).map((p, i) => { const first = !h1; h1 = true; return <Panel x={x} p={p} vs={d.vars.get(p.id) ?? []} kind={KINDS[i % KINDS.length]} first={first} h={first ? "h1" : "h2"} />; })}</>;
       if (s.type === "hero") { const H = h1 ? "h2" : "h1"; h1 = true; return <section class="shout"><H>{L(x, s, "title")}</H><p>{L(x, s, "text")}</p><a class="btn" href={go(x, "/shop")}>{L(x, s, "button")}</a></section>; }
       if (s.type === "promises") return <section class="nums"><ul>{pairs(L(x, s, "items")).map(([a, b]) => { const m = /^([\d.,]+)\s*(.*)$/.exec(a); return <li>{m ? <strong><b>{m[1]}</b> {m[2]}</strong> : <strong class="w">{a}</strong>}<span>{b}</span></li>; })}</ul></section>;
@@ -36,7 +36,7 @@ export const haraka: Skin = {
       if (s.type === "banner") return <section class="shout pale"><h2>{L(x, s, "title")}</h2><a class="btn" href={x.set.phone ? `tel:${x.set.phone}` : go(x, "/shop")}>{L(x, s, "button")}</a></section>;
       if (s.type === "faq") return <section class="wrap faq"><h2>{L(x, s, "title")}</h2><Faq x={x} s={s} /></section>;
       return <section class="shout pale"><h2>{L(x, s, "title")}</h2><p class="reach"><Contact x={x} /></p></section>;
-    })}</>;
+    });
   },
   list: (x, d) => <><header class="listhead"><h1>{d.title}</h1><div><SearchBox x={x} value={d.q} /><Sorter x={x} d={d} /></div></header>{d.list.length ? <div class="wall">{d.list.map((p) => <Tile x={x} p={p} vs={d.vars.get(p.id) ?? []} />)}</div> : <Nothing x={x} />}</>,
   product: (x, d) => {

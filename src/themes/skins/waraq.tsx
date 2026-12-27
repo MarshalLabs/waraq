@@ -15,7 +15,7 @@ export const waraq: Skin = {
   Foot: ({ x }) => <footer class="foot"><p class="colo">{L(x, x.set, "tagline")}</p><div><Contact x={x} /></div><div><Legal x={x} /></div></footer>,
   home: (x, sections, d) => {
     let h1 = false, n = 0;
-    return <>{sections.map((s) => {
+    return sections.map((s) => {
       if (s.type === "hero") { const H = h1 ? "h2" : "h1"; h1 = true; return <section class={s.image ? "window" : "window bare"}>{s.image && <Img x={x} src={s.image} sizes="100vw" now />}<div><H>{L(x, s, "title")}</H><p>{L(x, s, "text")}</p><a class="btn" href="#shelf">{L(x, s, "button")}</a></div></section>; }
       if (s.type === "products") { const ls = source(s, d); return ls.length > 0 && <div id={n++ ? undefined : "shelf"}><Shelf x={x} list={ls} name={`s${n}`} title={L(x, s, "title")} /></div>; }
       if (s.type === "categories") {
@@ -27,7 +27,7 @@ export const waraq: Skin = {
       if (s.type === "faq") return <section class="wrap narrow faq"><h2>{L(x, s, "title")}</h2><Faq x={x} s={s} /></section>;
       if (s.type === "banner") return <section class="note1"><h2>{L(x, s, "title")}</h2><a class="btn" href={x.set.phone ? `tel:${x.set.phone}` : go(x, "/shop")}>{L(x, s, "button")}</a></section>;
       return <section class="note1"><h2>{L(x, s, "title")}</h2><p class="reach"><Contact x={x} /></p></section>;
-    })}</>;
+    });
   },
   /** The list is a catalogue card index: small cover, then the words people choose by. */
   list: (x, d) => <><header class="listhead"><h1>{d.title}</h1><div><SearchBox x={x} value={d.q} hint={x.t("اسم الكتاب", "Book name")} /><Sorter x={x} d={d} /></div></header>{d.list.length ? <ol class="cards">{d.list.map((p) => <li><a href={to(x, p)}><Img x={x} src={p.image} sizes="130px" /><div><h2>{nameOf(x, p)}</h2><p class="by">{spec(x, p, "author")}</p><p>{L(x, p, "body").split("\n")[0]}</p><p class="meta">{[spec(x, p, "age"), num(p, "pages") && x.t(`${num(p, "pages")} صفحة`, `${num(p, "pages")} pages`)].filter(Boolean).join(" · ")}</p></div><b>{cash(x, p.price)}</b></a></li>)}</ol> : <Nothing x={x} />}</>,

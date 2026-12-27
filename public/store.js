@@ -82,3 +82,8 @@ if (big) $$("[data-show]").forEach((b, i, all) => b.addEventListener("click", ()
 }));
 /** One of several: a row of choices (radio buttons) shows the matching part. [data-pick=name] and [data-for=name]. */
 for (const g of $$("[data-pick]")) { const parts = $$(`[data-for="${g.dataset.pick}"] > *`), run = () => { const at = $$("input", g).findIndex((i) => i.checked); parts.forEach((p, i) => p.classList.toggle("on", i === at)); }; g.addEventListener("change", run); run(); }
+
+// shared parts: before and after, countdown, product pictures
+document.querySelectorAll("[data-ba] input").forEach((i) => i.addEventListener("input", () => i.parentNode.style.setProperty("--at", i.value + "%")));
+document.querySelectorAll("[data-until]").forEach((s) => { const b = s.querySelectorAll("b"), end = +s.dataset.until, t = setInterval(tick, 1000); function tick() { const l = end - Date.now(); if (l <= 0) { clearInterval(t); s.remove(); return; } [l / 864e5, (l / 36e5) % 24, (l / 6e4) % 60, (l / 1e3) % 60].forEach((v, k) => (b[k].textContent = String(Math.floor(v)).padStart(2, "0"))); } });
+document.querySelectorAll("[data-shots]").forEach((f) => f.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; const s = b.querySelector("img"), m = f.querySelector(":scope>img"); m.srcset = s.srcset; m.src = s.src; f.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b)); }));

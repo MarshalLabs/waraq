@@ -17,7 +17,7 @@ export const bunn: Skin = {
   Foot: ({ x }) => <footer class="foot"><Brand x={x} /><p>{L(x, x.set, "tagline")}</p><div><Contact x={x} /></div><div><Legal x={x} /></div></footer>,
   home: (x, sections, d) => {
     let h1 = false;
-    return <>{sections.map((s) => {
+    return sections.map((s) => {
       if (s.type === "hero") { const H = h1 ? "h2" : "h1"; h1 = true; return <section class={s.image ? "front" : "front bare"}><H class={fit(x, L(x, s, "title"), 158, 30)}>{L(x, s, "title")}</H>{s.image && <Img x={x} src={s.image} sizes="100vw" now />}<div><p>{L(x, s, "text")}</p><a class="btn" href="#coffee">{L(x, s, "button")}</a></div></section>; }
       if (s.type === "products") { const ls = source(s, d); return <><div class="posters" id="coffee" aria-label={L(x, s, "title")}>{ls.map((p, i) => <Poster x={x} p={p} kind={KIND[i % 6]} />)}</div><TasteMap x={x} list={d.all} title={x.t("مش عارف شو تختار؟", "Not sure which one?")} /><Brew x={x} /></>; }
       if (s.type === "story") { const text = storyText(x, s); return text && <section class="tell"><h2>{L(x, s, "title")}</h2><div><Paras text={text} /></div></section>; }
@@ -26,7 +26,7 @@ export const bunn: Skin = {
       if (s.type === "faq") return <section class="qa faq"><h2>{L(x, s, "title")}</h2><div><Faq x={x} s={s} /></div></section>;
       if (s.type === "banner") return <section class="tell"><h2>{L(x, s, "title")}</h2><a class="btn" href={x.set.phone ? `tel:${x.set.phone}` : go(x, "/shop")}>{L(x, s, "button")}</a></section>;
       return <section class="tell"><h2>{L(x, s, "title")}</h2><p class="reach"><Contact x={x} /></p></section>;
-    })}</>;
+    });
   },
   list: (x, d) => <><header class="listhead"><h1>{d.title}</h1><div><SearchBox x={x} value={d.q} /><Sorter x={x} d={d} /></div></header>{d.list.length ? <ul class="menu1">{d.list.map((p) => <li class={tint(x, p, "#e4570f")}><a href={to(x, p)}><h2>{nameOf(x, p)}</h2><span class="n">{spec(x, p, "notes")}</span><Img x={x} src={p.image} sizes="200px" /><Price x={x} p={p} /></a></li>)}</ul> : <Nothing x={x} />}</>,
   product: (x, d) => {

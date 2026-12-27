@@ -5,20 +5,22 @@ import type { Row } from "../db.ts";
 import { money } from "../core/util.ts";
 export { word } from "../web/http.tsx";
 import { imageUrl, pick, whatsapp, word, type C, type Lang } from "../web/http.tsx";
-import { SECTION_NAMES, readable, type Section, type Theme } from "./index.ts";
+import type { Look } from "./look.ts";
+import { readable, type Section, type Theme } from "./index.ts";
 
-export { imageUrl, pick, readable, SECTION_NAMES };
+export { imageUrl, pick, readable };
 export type { Section, Theme };
 const SIZES: Record<string, [number, number]> = JSON.parse(readFileSync(new URL("./pictures.json", import.meta.url), "utf8"));
 
-export interface Ctx { c: C; lang: Lang; t: (a: string, e: string) => string; base: string; set: Row; store: Row; th: Theme; cartCount: number; cats: Row[]; preview: boolean; q: string; rules: Map<string, string> }
+export interface Ctx { c: C; lang: Lang; t: (a: string, e: string) => string; base: string; set: Row; store: Row; th: Theme; cartCount: number; cats: Row[]; preview: boolean; q: string; rules: Map<string, string>; look: Look; /** Style of parts with their own colours, made by sectionCss. */ dress: string[] }
 export interface HomeData { featured: Row[]; fresh: Row[]; all: Row[]; vars: Map<string, Row[]> }
 export interface ListData { list: Row[]; cat: string; q: string; sort: string; title: string; vars: Map<string, Row[]> }
 export interface ProductData { p: Row; vs: Row[]; first: Row; any: boolean; more: Row[]; zone: Row | null }
 export interface CartData { lines: Row[]; sum: number }
 export interface Skin {
   Head: (p: { x: Ctx }) => Child; Foot: (p: { x: Ctx }) => Child;
-  home: (x: Ctx, sections: Section[], d: HomeData) => Child;
+  /** One result for each part, in the same order. */
+  home: (x: Ctx, sections: Section[], d: HomeData) => Child[];
   list: (x: Ctx, d: ListData) => Child;
   product: (x: Ctx, d: ProductData) => Child;
 }
@@ -103,7 +105,7 @@ export function Facts({ x, d }: { x: Ctx; d: ProductData }) {
 export const PLACEHOLDER = { ar: "اكتب هون كيف بدأ متجرك، ومين وراه، وليش الناس بترجعلك. ثلاث جمل بتكفي. الزبائن ما بيشوفوا هالجزء قبل ما تكتبه.", en: "Write how your shop started, who is behind it and why people come back. Three sentences are enough. Buyers do not see this part until you write it." };
 /** The story text, or in the owner's preview only, what to write there. Null hides the part from buyers. */
 export const storyText = (x: Ctx, s: any) => L(x, s, "text") || (x.preview ? x.t(PLACEHOLDER.ar, PLACEHOLDER.en) : null);
-export const source = (s: Extract<Section, { type: "products" }>, d: HomeData) => (s.source === "featured" && d.featured.length ? d.featured : s.source === "all" ? d.all : d.fresh).slice(0, s.count);
+export const source = (s: Extract<Section, { type: "products" }>, d: HomeData) => (s.cat ? d.all.filter((p) => p.cat_slug === s.cat) : s.source === "featured" && d.featured.length ? d.featured : s.source === "all" ? d.all : d.fresh).slice(0, s.count);
 export const Faq = ({ x, s }: { x: Ctx; s: any }) => <>{pairs(L(x, s, "items")).map(([a, b]) => <details><summary>{a}</summary><p>{b}</p></details>)}</>;
 export const Sorter = ({ x, d }: { x: Ctx; d: ListData }) => <form class="sorter">{d.cat && <input type="hidden" name="cat" value={d.cat} />}{d.q && <input type="hidden" name="q" value={d.q} />}{x.q && x.q.split("&").map((kv) => { const [k, v] = kv.split("="); return <input type="hidden" name={k} value={decodeURIComponent(v)} />; })}<select name="sort" aria-label={x.t("الترتيب", "Sort")} data-submit>{[["new", x.t("الأحدث", "Newest")], ["low", x.t("الأرخص أول", "Lowest price")], ["high", x.t("الأغلى أول", "Highest price")]].map(([v, l]) => <option value={v} selected={v === d.sort}>{l}</option>)}</select><noscript><button>{x.t("رتّب", "Sort")}</button></noscript></form>;
 export const Nothing = ({ x }: { x: Ctx }) => <p class="empty">{x.t("ما لقينا شي بهالاسم. جرّب كلمة ثانية، أو", "Nothing by that name. Try another word, or")} <a href={go(x, "/shop")}>{x.t("شوف كل المنتجات", "see all products")}</a>.</p>;

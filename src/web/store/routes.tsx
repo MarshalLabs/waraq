@@ -10,6 +10,7 @@ import { addUpsell, findCode, placeOrder, statusName, today, totals } from "../.
 import { hit, readImage, validPreview } from "../../modules/store.ts";
 import { THEMES, starterHome, theme, type Section } from "../../themes/index.ts";
 import { HOMES, SHOPS } from "../../themes/samples.ts";
+import { lookSchema } from "../../themes/look.ts";
 import { sampleRows } from "../../themes/preview.ts";
 import { Img, Paras, cash, go, pairs, type Ctx } from "../../themes/kit.tsx";
 import { cookieOpts, done, fmtDate, form, imageUrl, ip, language, pick, sameOrigin, word, type C, type Env } from "../http.tsx";
@@ -19,7 +20,7 @@ import { after } from "../../modules/after.ts";
 import { canPay, openPayment } from "../../modules/pay.ts";
 import { standing } from "../../modules/plans.ts";
 import { shopAt } from "../../modules/domains.ts";
-import { Layout, OrderFields, PayWays, skin } from "./view.tsx";
+import { Home, Layout, OrderFields, PayWays, skin } from "./view.tsx";
 
 export const store = new Hono<Env>();
 store.use(language, (c, next) => (fromOutside(c.req.path) ? next() : sameOrigin(c, next)));
@@ -54,11 +55,12 @@ async function ctx(c: C, db: Db): Promise<Ctx> {
   const cats = await db.all(`select c.*, (select p.image from products p where p.category_id = c.id and p.status = 'active' and p.image is not null order by p.featured desc, p.created_at limit 1) image
      from categories c where exists (select 1 from products p where p.category_id = c.id and p.status = 'active') order by c.sort, c.name_ar`);
   const ok = want && THEMES.some((t) => t.id === want), th = theme(ok ? want : set.theme), sample = !!ok && preview && c.req.query("sample") === "1";
-  return { c, lang, t: c.get("t"), base: c.get("base"), set: sample ? { ...set, ...asSample(th.id) } : set, store: c.get("store"), th, cartCount: readCart(c).reduce((s, l) => s + l.q, 0), cats: sample ? sampleRows(th.id, c.get("store").currency).cats : cats, preview, rules: new Map(),
+  const looks = (preview ? set.look_draft : set.look) ?? {}, look = sample && c.req.query("look") !== "1" ? {} : lookSchema.catch({}).parse(looks[th.id] ?? {});
+  return { c, lang, look, t: c.get("t"), base: c.get("base"), set: sample ? { ...set, ...asSample(th.id) } : set, store: c.get("store"), th, cartCount: readCart(c).reduce((s, l) => s + l.q, 0), cats: sample ? sampleRows(th.id, c.get("store").currency).cats : cats, preview, rules: new Map(), dress: [],
     q: preview ? `preview=${encodeURIComponent(c.req.query("preview")!)}${ok ? `&theme=${want}` : ""}${sample ? "&sample=1" : ""}` : "" };
 }
 /** When an owner looks at a template before adding products, the template shows its own sample shop. */
-const asSample = (id: string) => ({ name_ar: SHOPS[id].name[0], name_en: SHOPS[id].name[1], tagline_ar: SHOPS[id].tagline[0], tagline_en: SHOPS[id].tagline[1], announcement_ar: SHOPS[id].note[0], announcement_en: SHOPS[id].note[1], logo: null, accent: null });
+const asSample = (id: string) => ({ name_ar: SHOPS[id].name[0], name_en: SHOPS[id].name[1], tagline_ar: SHOPS[id].tagline[0], tagline_en: SHOPS[id].tagline[1], announcement_ar: SHOPS[id].note[0], announcement_en: SHOPS[id].note[1], logo: null });
 const isSample = (x: Ctx) => x.q.endsWith("&sample=1");
 const list = (db: Db, where: string, args: unknown[] = [], order = "p.featured desc, p.created_at, p.id", limit = 120) => db.all(`${PRODUCT_LIST} where p.status = 'active' ${where} group by p.tenant_id, p.id, c.tenant_id, c.id order by ${order} limit ${limit}`, args);
 /** The options of every product on the page, for templates that let people pick a size without opening it. */
@@ -78,9 +80,9 @@ store.get("/", (c) => tenant(c, async (db) => {
   const x = await ctx(c, db), page = (await db.one("select draft, live from pages where slug = 'home'"))!, own = theme(x.set.theme).id === x.th.id;
   const sections: Section[] = isSample(x) ? HOMES[x.th.id] : !x.preview ? page.live : own ? page.draft : starterHome(x.th);
   if (!x.preview) hit(c.get("store").id, "home");
-  if (isSample(x)) { const m = sampleRows(x.th.id, x.store.currency); return c.html(<Layout x={x} noindex page="home">{skin(x).home(x, sections, { featured: m.list.filter((p) => p.featured), fresh: m.list, all: m.list, vars: m.vars })}</Layout>); }
+  if (isSample(x)) { const m = sampleRows(x.th.id, x.store.currency); return c.html(<Layout x={x} noindex page="home"><Home x={x} sections={sections} d={{ featured: m.list.filter((p) => p.featured), fresh: m.list, all: m.list, vars: m.vars }} /></Layout>); }
   const all = await list(db, "", [], undefined, 60), fresh = [...all].sort((a, b) => b.created_at - a.created_at);
-  return c.html(<Layout x={x} noindex={x.preview} page="home">{skin(x).home(x, sections, { featured: all.filter((p) => p.featured), fresh, all, vars: await options(db, all) })}</Layout>);
+  return c.html(<Layout x={x} noindex={x.preview} page="home"><Home x={x} sections={sections} d={{ featured: all.filter((p) => p.featured), fresh, all, vars: await options(db, all) }} /></Layout>);
 }));
 
 store.get("/shop", (c) => tenant(c, async (db) => {

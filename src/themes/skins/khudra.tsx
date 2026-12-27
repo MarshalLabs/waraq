@@ -19,7 +19,7 @@ export const khudra: Skin = {
   Foot: ({ x }) => <><footer class="foot"><Brand x={x} /><p>{L(x, x.set, "tagline")}</p><div><Contact x={x} /></div><div><Legal x={x} /></div></footer><a class="bar" href={go(x, "/checkout")} data-bar hidden><b data-count>0</b><span>{x.t("كمّل الطلب", "Finish the order")}</span><strong data-sumtext></strong></a></>,
   home: (x, sections, d) => {
     let h1 = false;
-    return <>{sections.map((s) => {
+    return sections.map((s) => {
       if (s.type === "hero") { h1 = true; const deals = d.all.filter((p) => p.cut && p.free > 0).slice(0, 3); return <section class="call1"><div><h1>{L(x, s, "title")}</h1><p>{L(x, s, "text")}</p></div>{deals.map((p, i) => <a class={`fly f${i}`} href={to(x, p)} tabindex={-1} aria-hidden="true"><Img x={x} src={p.image} sizes="30vw" now /></a>)}</section>; }
       if (s.type === "products") return <Market x={x} groups={byCat(x, source(s, d))} top={!h1 && <h1 class="skip2">{L(x, s, "title")}</h1>} />;
       if (s.type === "promises") return <section class="cards">{pairs(L(x, s, "items")).map(([a, b]) => <p><strong>{a}</strong><span>{b}</span></p>)}</section>;
@@ -28,7 +28,7 @@ export const khudra: Skin = {
       if (s.type === "categories") return null; // the aisles are always beside the stands
       if (s.type === "banner") return <section class="wrap narrow talk"><h2>{L(x, s, "title")}</h2><a class="btn" href={x.set.phone ? `tel:${x.set.phone}` : go(x, "/shop")}>{L(x, s, "button")}</a></section>;
       return <section class="wrap narrow talk"><h2>{L(x, s, "title")}</h2><p class="reach"><Contact x={x} /></p></section>;
-    })}</>;
+    });
   },
   list: (x, d) => d.list.length ? <Market x={x} on={d.cat} groups={d.cat || d.q ? [[null, d.list]] : byCat(x, d.list)} top={<h1 class="lt">{d.title}</h1>} /> : <div class="wrap"><h1>{d.title}</h1><Nothing x={x} /></div>,
   product: (x, d) => {

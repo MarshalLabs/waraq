@@ -12,6 +12,7 @@ import { sell } from "./web/admin/sell.tsx";
 import { goods } from "./web/admin/goods.tsx";
 import { people } from "./web/admin/people.tsx";
 import { shop } from "./web/admin/shop.tsx";
+import { studio } from "./web/admin/studio.tsx";
 import { office } from "./web/admin/office.tsx";
 import { shopAt } from "./modules/domains.ts";
 import { iam } from "./db.ts";
@@ -39,7 +40,7 @@ app.use(async (c, next) => {
   const isShop = c.req.path.startsWith("/s/") || c.get("store"), frame = c.get("preview") ? `'self' ${config.origin}` : "'none'";
   c.header("Content-Security-Policy", [
     "default-src 'none'", "script-src 'self'", `style-src 'self' 'nonce-${c.get("nonce")}'`, "font-src 'self'", "img-src 'self' data:", "connect-src 'self'", "form-action 'self'", "base-uri 'none'",
-    `frame-src ${isShop ? "'none'" : `'self'${config.storeDomain ? ` ${config.prod ? "https" : "http"}://*.${config.storeDomain}${config.prod ? "" : ":*"}` : ""}`}`, `frame-ancestors ${frame}`,
+    `frame-src ${isShop ? "https://www.youtube-nocookie.com" : `'self'${config.storeDomain ? ` ${config.prod ? "https" : "http"}://*.${config.storeDomain}${config.prod ? "" : ":*"}` : ""}`}`, `frame-ancestors ${frame}`,
   ].join("; "));
   c.header("X-Content-Type-Options", "nosniff");
   if (!c.res.headers.has("Referrer-Policy")) c.header("Referrer-Policy", "strict-origin-when-cross-origin");
@@ -62,7 +63,7 @@ app.use("/app/products/*", gallery); app.use("/app/*", async (c, next) => c.req.
 app.route("/s/:slug", store);
 app.use("/app/*", language, sameOrigin, signedIn); app.use("/app", language, sameOrigin, signedIn);
 app.route("/app/customers", people);
-app.route("/app", office); app.route("/app", sell); app.route("/app", goods); app.route("/app", shop);
+app.route("/app", office); app.route("/app", sell); app.route("/app", goods); app.route("/app", shop); app.route("/app", studio);
 for (const p of ["/", "/signup", "/login", "/mfa", "/logout", "/invite/*", "/forgot", "/reset/*", "/verify/*"]) app.use(p, language, sameOrigin);
 app.route("/", pub);
 

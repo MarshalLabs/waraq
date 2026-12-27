@@ -99,20 +99,6 @@ if (ql) {
 }
 $$("[data-copy]").forEach((i) => i.addEventListener("focus", () => i.select()));
 
-// shop editor: change words, see the page
-const sec = $("#sections");
-if (sec) {
-  const box = $(".secs"), note = $(".saved"), view = $("#preview"); let timer, last;
-  const read = () => [...box.children].map((s) => { const o = { type: s.dataset.type }; $$("[data-f]", s).forEach((i) => { if (i.dataset.f !== "image" || i.value) o[i.dataset.f] = i.value; }); $$("[data-json]", s).forEach((i) => (o[i.dataset.json] = JSON.parse(i.value))); return o; });
-  const save = async () => { note.textContent = note.dataset.wait; sec.sections.value = JSON.stringify(read()); try { const r = await send(sec); note.textContent = r.ok ? note.dataset.ok : r.error; if (r.ok) view.src = view.src; } catch { note.textContent = offline; } };
-  const soon = () => { clearTimeout(timer); timer = setTimeout(() => (last = save()), 700); };
-  box.addEventListener("input", (e) => { if (!e.target.matches("[data-upload]")) soon(); });
-  box.addEventListener("click", (e) => { const b = e.target.closest(".mv button"); if (!b) return; e.preventDefault(); const s = b.closest(".sec"); if (b.matches("[data-up]")) s.previousElementSibling?.before(s); else if (b.matches("[data-down]")) s.nextElementSibling?.after(s); else s.remove(); b.focus(); soon(); });
-  box.addEventListener("change", async (e) => { if (!e.target.matches("[data-upload]") || !e.target.files[0]) return; const fd = new FormData(); fd.set("file", e.target.files[0]); note.textContent = note.dataset.wait; const r = await fetch("/app/store/image", { method: "POST", body: fd, headers: { "x-fetch": "1", "x-csrf": sec._csrf.value } }), j = await r.json(); if (!r.ok) { note.textContent = j.error; return; } const p = e.target.closest(".pickart"); $("[data-f=image]", p).value = j.id; $("img", p).src = j.url; soon(); });
-  $$("[data-add]").forEach((b) => b.addEventListener("click", () => { const n = $(`[data-tpl=${b.dataset.add}]`).content.firstElementChild.cloneNode(true); box.append(n); n.open = true; n.scrollIntoView({ block: "center" }); soon(); }));
-  // Publishing waits for the last change to be saved.
-  $('form[action$="/store/live"]').addEventListener("submit", async (e) => { if (e.target.dataset.go) return; e.preventDefault(); e.stopImmediatePropagation(); clearTimeout(timer); await last; await save(); e.target.dataset.go = 1; e.target.requestSubmit(); }, true);
-}
 document.querySelector(".tabs [aria-current]")?.scrollIntoView({ block: "nearest", inline: "center" });
 // Sizes of the bars. The page's rules allow no styles inside the HTML, so they are set here.
 $$(".bars i,.line i,.fall i").forEach((i) => { for (const [k, v] of Object.entries(i.dataset)) i.style.setProperty(`--${k}`, v); });

@@ -1,0 +1,59 @@
+/** Everything an owner can drag onto a page. One table drives the list of elements, the form of each, what is accepted, and what a new one starts with. */
+import type { Section } from "./index.ts";
+
+type Words = [string, string];
+export type Field = "title" | "text" | "long" | "button" | "link" | "image" | "image2" | "images" | "side" | "video" | "until" | "size" | "names" | "shape" | "products";
+export interface Element { type: Section["type"]; name: Words; group: "sell" | "words" | "show" | "trust" | "space"; where: "home" | "sale" | "both"; icon: string; fields: Field[]; /** Headings of the columns, when the part is a list. */ rows?: Words[]; blank: Record<string, unknown> }
+export const GROUPS: Record<Element["group"], Words> = { sell: ["البيع", "Sell"], show: ["صور وفيديو", "Pictures and video"], words: ["كلام", "Words"], trust: ["ثقة", "Trust"], space: ["فراغ وخطوط", "Space and lines"] };
+const W = (a: string, e: string) => ({ title_ar: a, title_en: e }), T = (a: string, e: string) => ({ text_ar: a, text_en: e }), B = (a: string, e: string, link = "") => ({ button_ar: a, button_en: e, link }), R = (a: string, e: string) => ({ items_ar: a, items_en: e });
+export const ELEMENTS: Element[] = [
+  { type: "hero", name: ["الافتتاحية", "Opening"], group: "sell", where: "home", icon: "M3 5h18v14H3zM7 10h10M9 14h6", fields: ["title", "text", "button", "image"], blank: { ...W("اكتب أقوى جملة عندك", "Your strongest sentence"), ...T("وسطر واحد بيشرحها.", "And one line that explains it."), button_ar: "شوف المنتجات", button_en: "See products" } },
+  { type: "products", name: ["منتجات", "Products"], group: "sell", where: "home", icon: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", fields: ["title", "products"], blank: { ...W("جديدنا", "New"), source: "new", count: 8 } },
+  { type: "categories", name: ["الأقسام", "Categories"], group: "sell", where: "home", icon: "M4 6h16M4 12h16M4 18h10", fields: ["title"], blank: W("الأقسام", "Categories") },
+  { type: "offer", name: ["المنتج والسعر", "Product and price"], group: "sell", where: "sale", icon: "M4 4h9v16H4zM16 7h5M16 11h5M16 16h5", fields: ["title", "text", "button", "shape"], rows: [["ميزة قصيرة", "A short point"]], blank: { ...W("", ""), ...T("", ""), button_ar: "اطلب الآن", button_en: "Order now", shape: "center", ...R("توصيل لكل المحافظات\nالدفع عند الاستلام", "Delivery everywhere\nPay when it arrives") } },
+  { type: "order", name: ["نموذج الطلب", "Order form"], group: "sell", where: "sale", icon: "M5 3h14v18H5zM8 8h8M8 12h8M8 17h8", fields: ["title"], blank: W("اطلبه هون", "Order here") },
+  { type: "bundle", name: ["شو بيوصلك وبكم", "What arrives and its price"], group: "sell", where: "sale", icon: "M4 8l8-4 8 4v9l-8 4-8-4zM4 8l8 4 8-4M12 12v9", fields: ["title", "button"], blank: { ...W("كل هاد بيوصلك", "All of this arrives"), button_ar: "بدّي إياه", button_en: "I want it" } },
+  { type: "bar", name: ["شريط الطلب الثابت", "Fixed order bar"], group: "sell", where: "sale", icon: "M3 4h18v16H3zM3 15h18M14 17.5h5", fields: ["button"], blank: { button_ar: "اطلب الآن", button_en: "Order now" } },
+  { type: "banner", name: ["دعوة للتواصل", "Invitation to talk"], group: "sell", where: "home", icon: "M4 6h16v9H9l-5 4z", fields: ["title", "button"], blank: { ...W("محتار؟ احكي معنا", "Not sure? Talk to us"), button_ar: "احكي معنا", button_en: "Talk to us" } },
+  { type: "button", name: ["زر", "Button"], group: "sell", where: "both", icon: "M4 8h16v8H4zM9 12h6", fields: ["button", "link", "size"], blank: B("اطلب الآن", "Order now") },
+  { type: "until", name: ["عدّاد لتاريخ حقيقي", "Countdown to a true date"], group: "sell", where: "both", icon: "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z", fields: ["title", "until"], blank: { ...W("العرض بينتهي بعد", "The offer ends in"), until: "" } },
+
+  { type: "picture", name: ["صورة وكلام", "Picture and words"], group: "show", where: "both", icon: "M3 5h8v14H3zM14 8h7M14 12h7M14 16h4", fields: ["title", "long", "button", "link", "image", "side"], blank: { ...W("اكتب العنوان هون", "Your title here"), ...T("وجملتين تحته بيكفّوا.", "Two sentences under it are enough."), ...B("", ""), side: "start" } },
+  { type: "gallery", name: ["معرض صور", "Picture gallery"], group: "show", where: "both", icon: "M3 7h13v13H3zM7 4h14v13M3 16l4-4 3 3 2-2 4 4", fields: ["title", "images"], blank: { ...W("", ""), images: [] } },
+  { type: "ba", name: ["قبل وبعد", "Before and after"], group: "show", where: "both", icon: "M3 5h18v14H3zM12 3v18M8 10l-2 2 2 2M16 10l2 2-2 2", fields: ["title", "text", "image", "image2"], blank: { ...W("شوف الفرق", "See the difference"), ...T("", "") } },
+  { type: "video", name: ["فيديو", "Video"], group: "show", where: "both", icon: "M3 5h18v14H3zM10 9l5 3-5 3z", fields: ["title", "video"], blank: { ...W("", ""), video: "" } },
+  { type: "ticker", name: ["شريط متحرك", "Moving line"], group: "show", where: "both", icon: "M3 9h18v6H3zM7 12h3M13 12h4", fields: ["text"], blank: T("توصيل لكل المحافظات", "Delivery everywhere") },
+
+  { type: "words", name: ["عنوان ونص", "Title and text"], group: "words", where: "both", icon: "M5 5h14M12 5v14M8 19h8", fields: ["title", "long", "button", "link"], blank: { ...W("اكتب العنوان هون", "Your title here"), ...T("واكتب تحته اللي بدك إياه.", "And write what you like under it."), ...B("", "") } },
+  { type: "checks", name: ["ميزات بعلامة صح", "Points with a tick"], group: "words", where: "both", icon: "M4 7l2 2 3-4M4 16l2 2 3-4M12 8h8M12 17h8", fields: ["title"], rows: [["الميزة", "Point"], ["شرح قصير", "Short detail"]], blank: { ...W("شو بتستفيد؟", "What you get"), ...R("أول ميزة | وشرحها\nثاني ميزة | وشرحها\nثالث ميزة | وشرحها", "First point | and why\nSecond point | and why\nThird point | and why") } },
+  { type: "steps", name: ["خطوات", "Steps"], group: "words", where: "both", icon: "M4 18h5v-5h5V8h6", fields: ["title"], rows: [["الخطوة", "Step"], ["شو بيصير", "What happens"]], blank: { ...W("كيف تطلب؟", "How to order"), ...R("اكتب اسمك ورقمك | بدقيقة\nبنتصل نأكد | بنفس اليوم\nبيوصلك لبابك | وبتدفع عندها", "Write your name and number | One minute\nWe call to confirm | The same day\nIt arrives at your door | You pay then") } },
+  { type: "story", name: ["قصتك", "Your story"], group: "words", where: "home", icon: "M5 4h14v16H5zM8 8h8M8 12h8M8 16h5", fields: ["title", "long", "image"], blank: { ...W("قصتنا", "Our story"), ...T("", "") } },
+  { type: "faq", name: ["أسئلة وأجوبة", "Questions"], group: "words", where: "both", icon: "M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2M12 17.5v.5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z", fields: ["title"], rows: [["السؤال", "Question"], ["الجواب", "Answer"]], blank: { ...W("أسئلة بتسألوها", "Questions you ask"), ...R("كم بياخد التوصيل؟ | يوم إلى يومين\nلازم أدفع هلأ؟ | لا، بتدفع لما توصلك", "How long is delivery? | One to two days\nDo I pay now? | No, you pay when it arrives") } },
+
+  { type: "promises", name: ["شو بتضمن", "What you promise"], group: "trust", where: "home", icon: "M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM9 12l2 2 4-4", fields: [], rows: [["الوعد", "Promise"], ["شرح", "Detail"]], blank: R("بتدفع لما توصلك | نقدًا للمندوب", "Pay when it arrives | Cash to the courier") },
+  { type: "badges", name: ["شارات ثقة", "Trust badges"], group: "trust", where: "both", icon: "M4 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0M14 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0", fields: [], rows: [["الشارة (بنختار رمزها لحالنا)", "Badge (its icon picks itself)"]], blank: R("توصيل لكل المحافظات\nالدفع عند الاستلام\nمنرد عليك بنفس اليوم", "Delivery everywhere\nCash on delivery\nWe answer the same day") },
+  { type: "quotes", name: ["كلام زبائنك", "What buyers said"], group: "trust", where: "both", icon: "M5 7h5v5H7v4H5zM14 7h5v5h-3v4h-2z", fields: ["title"], rows: [["كلام حقيقي من زبون", "True words from a buyer"], ["اسمه", "Name"]], blank: { ...W("شو حكوا زبائننا", "What our buyers said"), ...R("", "") } },
+  { type: "numbers", name: ["أرقام", "Numbers"], group: "trust", where: "both", icon: "M5 19V9M10 19V5M15 19v-7M20 19v-4", fields: [], rows: [["الرقم", "Number"], ["شو يعني", "What it means"]], blank: R("3 | أيام للتوصيل كحد أقصى\n14 | يوم للإرجاع", "3 | days for delivery at most\n14 | days to return") },
+  { type: "compare", name: ["إنت وغيرك", "You and the others"], group: "trust", where: "both", icon: "M3 5h18v14H3zM9 5v14M15 5v14M3 10h18", fields: ["title", "names"], rows: [["النقطة", "Point"], ["عندك", "Yours"], ["عند غيرك", "Theirs"]], blank: { ...W("ليش إحنا؟", "Why us?"), us_ar: "عنا", us_en: "With us", them_ar: "غيرنا", them_en: "Others", ...R("التوصيل | لبابك | عليك\nالدفع | لما توصلك | مقدمًا", "Delivery | To your door | Your job\nPayment | When it arrives | In advance") } },
+  { type: "promise", name: ["ضمان", "Guarantee"], group: "trust", where: "both", icon: "M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z", fields: ["title", "text"], blank: { ...W("وصلك تالف؟ منبدّله ببلاش", "Arrived damaged? We replace it free"), ...T("ابعتلنا صورة على واتساب، والباقي علينا.", "Send us a picture on WhatsApp and we do the rest.") } },
+  { type: "contact", name: ["تواصل معنا", "Contact"], group: "trust", where: "home", icon: "M6 4h3.5l1.5 4-2 1.5a11 11 0 0 0 5.5 5.5l1.5-2 4 1.5V18a2 2 0 0 1-2 2A14 14 0 0 1 4 6a2 2 0 0 1 2-2z", fields: ["title"], blank: W("تواصل معنا", "Contact us") },
+
+  { type: "gap", name: ["فراغ", "Space"], group: "space", where: "both", icon: "M4 5h16M4 19h16M12 9v6M10 11l2-2 2 2M10 13l2 2 2-2", fields: ["size"], blank: { size: "m" } },
+  { type: "line", name: ["خط فاصل", "Dividing line"], group: "space", where: "both", icon: "M3 12h18", fields: [], blank: {} },
+];
+export const element = (type: string) => ELEMENTS.find((e) => e.type === type)!;
+export const blank = (type: string): Section => structuredClone({ type, ...element(type).blank }) as unknown as Section;
+/** Parts drawn by the template itself. Every other part looks the same way in all templates. */
+export const OWN = ["hero", "products", "categories", "story", "promises", "banner", "faq", "contact"];
+/** YouTube link in any of its forms → the video's id. Nothing else can be shown in a frame. */
+export const videoId = (s: string) => /(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/))([\w-]{11})/.exec(s)?.[1] ?? null;
+
+/** The parts a sales page starts with, made from what the owner already wrote about it. */
+export function salesParts(f: any): Section[] {
+  const own = (k: string) => ({ [`${k}_ar`]: f[`${k}_ar`] ?? "", [`${k}_en`]: f[`${k}_en`] ?? "" }), with_ = (t: string, x: object = {}) => ({ ...blank(t), ...x }) as unknown as Section, points = (f.points_ar ?? "").trim(), faq = (f.faq_ar ?? "").trim(), rows = { items_ar: f.points_ar ?? "", items_en: f.points_en ?? "" };
+  const offer = (shape: string) => with_("offer", { ...own("title"), text_ar: f.pitch_ar ?? "", text_en: f.pitch_en ?? "", shape }), benefits = points ? [with_(f.layout === "compare" ? "compare" : "checks", rows)] : [], doubts = faq ? [with_("faq", { items_ar: f.faq_ar, items_en: f.faq_en })] : [], stack = (f.stack_ar ?? "").trim() ? [with_("bundle")] : [];
+  const [pa, pd] = (f.promise_ar ?? "").split("|"), [ea, ed] = (f.promise_en ?? "").split("|"), vow = pa?.trim() ? [with_("promise", { title_ar: pa.trim(), text_ar: (pd ?? "").trim(), title_en: (ea ?? "").trim(), text_en: (ed ?? "").trim() })] : [], story = (f.body_ar ?? "").trim() ? [with_("words", { title_ar: "", title_en: "", text_ar: f.body_ar, text_en: f.body_en ?? "" })] : [];
+  if (f.layout === "box" || f.layout === "direct") return [offer("side"), ...benefits, ...stack, ...story, with_("steps"), ...vow, ...doubts, with_("bar")];
+  if (f.layout === "story") return [offer("center"), ...story, ...benefits, ...vow, ...stack, with_("order"), ...doubts, with_("bar")];
+  return [offer("center"), with_("badges"), ...story, ...benefits, ...stack, with_("steps"), with_("order"), ...vow, ...doubts, with_("bar")];
+}

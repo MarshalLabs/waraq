@@ -25,7 +25,7 @@ export const dahab: Skin = {
   Foot: ({ x }) => <footer class="foot"><nav><Links x={x} n={6} /></nav><div><Contact x={x} /></div><div><Legal x={x} /></div></footer>,
   home: (x, sections, d) => {
     let h1 = false;
-    return <>{sections.map((s, n) => {
+    return sections.map((s, n) => {
       if (s.type === "products") { const ls = source(s, d); return ls.length > 0 && <section class={n ? "row again" : "row"} aria-label={L(x, s, "title")}>{ls.map((p, i) => <Hang x={x} p={p} i={i} w={width(p)} now={n === 0 && i < 4} />)}</section>; }
       if (s.type === "hero") { const H = h1 ? "h2" : "h1"; h1 = true; return <section class="line1"><H>{L(x, s, "title")}</H><p>{L(x, s, "text")}</p><a class="btn" href={go(x, "/shop")}>{L(x, s, "button")}</a></section>; }
       if (s.type === "story") {
@@ -37,7 +37,7 @@ export const dahab: Skin = {
       if (s.type === "promises") return <section class="vows">{pairs(L(x, s, "items")).map(([a, b]) => <p><strong>{a}</strong> {b}</p>)}</section>;
       if (s.type === "banner") return <section class="line1"><h2>{L(x, s, "title")}</h2><a class="btn" href={x.set.phone ? `tel:${x.set.phone}` : go(x, "/shop")}>{L(x, s, "button")}</a></section>;
       return <section class="line1"><h2>{L(x, s, "title")}</h2><p class="reach"><Contact x={x} /></p></section>;
-    })}</>;
+    });
   },
   list: (x, d) => <>{d.list.length ? <section class="row all">{d.list.map((p, i) => <Hang x={x} p={p} i={i} w={width(p)} now={i < 4} />)}</section> : <Nothing x={x} />}<header class="line1 small"><h1>{d.title}</h1><nav class="names" aria-label={x.t("الأقسام", "Categories")}>{x.cats.map((k) => <a href={go(x, `/shop?cat=${encodeURIComponent(k.slug)}`)} aria-current={k.slug === d.cat ? "page" : undefined}>{nameOf(x, k)}</a>)}</nav><div class="tools2"><SearchBox x={x} value={d.q} /><Sorter x={x} d={d} /></div></header></>,
   product: (x, d) => {

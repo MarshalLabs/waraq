@@ -7,28 +7,38 @@ import { config } from "../config.ts";
 import { withTenant, type Db } from "../db.ts";
 import { UserError } from "../core/util.ts";
 import type { Section } from "../themes/index.ts";
+import { sectionLook } from "../themes/look.ts";
+import { videoId } from "../themes/elements.ts";
 import { CHART } from "./accounting.ts";
 import { starterHome, theme } from "../themes/index.ts";
 
 const s = (n: number) => z.string().max(n).default("");
-const image = z.string().regex(/^(demo:[a-z]+\/[a-z0-9-]{1,40}|[0-9a-f-]{36})$/).optional();
+const PICTURE = /^(demo:[a-z]+\/[a-z0-9-]{1,40}|[0-9a-f-]{36})$/, image = z.string().regex(PICTURE).optional();
 const titles = { title_ar: s(120), title_en: s(120) };
 /** Sections are data, never HTML. A shop (or a stolen shop account) cannot put a script on a page. */
 const sectionSchema = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("hero"), ...titles, text_ar: s(300), text_en: s(300), button_ar: s(40), button_en: s(40), image, spots: z.array(z.object({ slug: s(90), x: z.coerce.number().min(0).max(100), y: z.coerce.number().min(0).max(100) })).max(10).optional() }),
-  z.object({ type: z.literal("products"), ...titles, source: z.enum(["featured", "new", "all"]), count: z.coerce.number().int().min(2).max(24) }),
-  z.object({ type: z.literal("categories"), ...titles }),
-  z.object({ type: z.literal("story"), ...titles, text_ar: s(2000), text_en: s(2000), image }),
-  z.object({ type: z.literal("promises"), items_ar: s(1000), items_en: s(1000) }),
-  z.object({ type: z.literal("banner"), ...titles, button_ar: s(40), button_en: s(40) }),
-  z.object({ type: z.literal("faq"), ...titles, items_ar: s(4000), items_en: s(4000) }),
-  z.object({ type: z.literal("contact"), ...titles }),
+  z.object({ look: sectionLook, type: z.literal("hero"), ...titles, text_ar: s(300), text_en: s(300), button_ar: s(40), button_en: s(40), image, spots: z.array(z.object({ slug: s(90), x: z.coerce.number().min(0).max(100), y: z.coerce.number().min(0).max(100) })).max(10).optional() }),
+  z.object({ look: sectionLook, type: z.literal("products"), ...titles, source: z.enum(["featured", "new", "all"]), count: z.coerce.number().int().min(2).max(24), cat: z.string().max(90).optional() }),
+  z.object({ look: sectionLook, type: z.literal("categories"), ...titles }),
+  z.object({ look: sectionLook, type: z.literal("story"), ...titles, text_ar: s(2000), text_en: s(2000), image }),
+  z.object({ look: sectionLook, type: z.literal("promises"), items_ar: s(1000), items_en: s(1000) }),
+  z.object({ look: sectionLook, type: z.literal("banner"), ...titles, button_ar: s(40), button_en: s(40) }),
+  z.object({ look: sectionLook, type: z.literal("faq"), ...titles, items_ar: s(4000), items_en: s(4000) }),
+  z.object({ look: sectionLook, type: z.literal("contact"), ...titles }),
 ]);
+const two = (k: string, n: number) => ({ [`${k}_ar`]: s(n).optional(), [`${k}_en`]: s(n).optional() });
+/** Places a button may open: inside this shop, the order form, or the shop's own phone and WhatsApp. Never another site. */
+const LINK = /^(\/[^\/\\][^\s\\]*|\/|#order|wa:|tel:)?$/;
+const partSchema = z.object({
+  look: sectionLook, type: z.enum(["picture", "gallery", "quotes", "ticker", "words", "checks", "steps", "badges", "numbers", "compare", "promise", "ba", "video", "until", "button", "gap", "line", "offer", "order", "bundle", "bar"]),
+  ...two("title", 200), ...two("text", 4000), ...two("button", 40), ...two("items", 4000), ...two("us", 40), ...two("them", 40), link: z.string().max(200).regex(LINK).optional(), image, image2: image, images: z.array(z.string().regex(PICTURE)).max(12).optional(),
+  side: z.enum(["start", "end", "behind"]).optional(), shape: z.enum(["center", "side"]).optional(), size: z.enum(["s", "m", "l"]).optional().catch(undefined), video: z.string().max(200).refine((v) => !v || !!videoId(v)).optional(), until: z.string().regex(/^(\d{4}-\d\d-\d\dT\d\d:\d\d)?$/).optional(),
+});
 export function parseSections(json: string): Section[] {
   let v: unknown; try { v = JSON.parse(json); } catch { v = null; }
-  const r = z.array(sectionSchema).max(20).safeParse(v);
+  const r = z.array(z.union([sectionSchema, partSchema])).max(40).safeParse(v);
   if (!r.success) throw new UserError("في خانة غير صحيحة بالصفحة.", "One of the fields on this page is not valid.");
-  return r.data as Section[];
+  return r.data as unknown as Section[];
 }
 
 /** Categories to start with, by what the business sells. Buyers see one only after it has a product. */

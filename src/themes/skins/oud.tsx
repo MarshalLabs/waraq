@@ -26,7 +26,7 @@ export const oud: Skin = {
   Foot: ({ x }) => <footer class="foot"><Brand x={x} /><p>{L(x, x.set, "tagline")}</p><div><Contact x={x} /></div><div><Legal x={x} /></div></footer>,
   home: (x, sections, d) => {
     let h1 = false;
-    return <>{sections.map((s) => {
+    return sections.map((s) => {
       if (s.type === "products") { const ls = source(s, d), f = !h1; h1 = true; return ls.length > 0 && <div class="book"><nav class="dots" aria-label={L(x, s, "title")}>{ls.map((p, i) => <a href={`#c${i}`} aria-label={nameOf(x, p)}><span>{nameOf(x, p)}</span></a>)}</nav>{ls.map((p, i) => <Chapter x={x} p={p} vs={d.vars.get(p.id) ?? []} i={i} first={f && i === 0} />)}</div>; }
       if (s.type === "hero") {
         const H = h1 ? "h2" : "h1", ls = d.all.filter((p) => spec(x, p, "mood")).slice(0, 7); h1 = true;
@@ -40,7 +40,7 @@ export const oud: Skin = {
       if (s.type === "faq") return <section class="wrap narrow faq"><h2>{L(x, s, "title")}</h2><Faq x={x} s={s} /></section>;
       if (s.type === "banner") return <section class="letter"><h2>{L(x, s, "title")}</h2><a class="btn" href={x.set.phone ? `tel:${x.set.phone}` : go(x, "/shop")}>{L(x, s, "button")}</a></section>;
       return <section class="letter"><h2>{L(x, s, "title")}</h2><div class="reach"><Contact x={x} /></div></section>;
-    })}</>;
+    });
   },
   list: (x, d) => <><header class="listhead"><h1>{d.title}</h1><div><SearchBox x={x} value={d.q} /><Sorter x={x} d={d} /></div></header>
     {d.list.length ? <div class="screens">{d.list.map((p) => <a href={to(x, p)} class={air(x, p)}><Scene x={x} p={p} tall /><span class="who"><strong>{nameOf(x, p)}</strong><em>{spec(x, p, "mood")}</em><span>{cash(x, p.max_price)}</span></span></a>)}</div> : <Nothing x={x} />}</>,

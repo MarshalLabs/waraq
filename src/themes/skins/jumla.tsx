@@ -19,7 +19,7 @@ const Tabs = ({ x, on, here }: { x: Ctx; on?: string; here?: boolean }) => <nav 
 export const jumla: Skin = {
   Head: ({ x }) => <header class="plate"><Brand x={x} /><p>{L(x, x.set, "tagline")}</p>{x.set.phone && <a class="call" href={`tel:${x.set.phone}`}><bdi dir="ltr">{x.set.phone}</bdi></a>}<LangLink x={x} /><CartLink x={x} word /><Menu x={x} /></header>,
   Foot: ({ x }) => <><footer class="foot"><Brand x={x} /><div><Contact x={x} /></div><div><Legal x={x} /></div></footer><div class="total" data-total-bar hidden><p><b data-lines>0</b> {x.t("أصناف", "items")}</p><p class="sumline">{x.t("المجموع قبل التوصيل", "Total before delivery")} <strong data-sumtext></strong></p><a class="btn" href={go(x, "/cart")}>{x.t("راجع الطلبية", "Review the order")}</a></div></>,
-  home: (x, sections, d) => <>{sections.map((s, n) => {
+  home: (x, sections, d) => sections.map((s, n) => {
     if (s.type === "hero") return <section class="find"><h1>{L(x, s, "title")}</h1><p>{L(x, s, "text")}</p><SearchBox x={x} hint={x.t("كود أو اسم، مثل: 1001 أو كفوف", "Code or name, such as: 1001 or gloves")} /></section>;
     if (s.type === "products") return <><Tabs x={x} here />{n === 0 && <h1 class="skip2">{L(x, s, "title")}</h1>}<Sheet x={x} list={source(s, d)} vars={d.vars} /></>;
     if (s.type === "promises") return <section class="terms"><table><tbody>{pairs(L(x, s, "items")).map(([a, b]) => <tr><th scope="row">{a}</th><td>{b}</td></tr>)}</tbody></table></section>;
@@ -28,7 +28,7 @@ export const jumla: Skin = {
     if (s.type === "categories") return null;
     if (s.type === "banner") return <section class="wrap narrow talk"><h2>{L(x, s, "title")}</h2><a class="btn" href={x.set.phone ? `tel:${x.set.phone}` : go(x, "/shop")}>{L(x, s, "button")}</a></section>;
     return <section class="wrap narrow talk"><h2>{L(x, s, "title")}</h2><p class="reach"><Contact x={x} /></p></section>;
-  })}</>,
+  }),
   list: (x, d) => <><section class="find short"><h1>{d.title}</h1><SearchBox x={x} value={d.q} hint={x.t("كود أو اسم", "Code or name")} /></section><Tabs x={x} on={d.cat} />{d.list.length ? <Sheet x={x} list={d.list} vars={d.vars} /> : <Nothing x={x} />}</>,
   product: (x, d) => {
     const { p, first } = d, ts = tiers(p, first.price), max = ts[0].unit;
