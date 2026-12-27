@@ -17,7 +17,7 @@ export function Shell({ c, title, desc, on, fonts = [], js, children }: { c: C; 
   const links = MENU.map(([h, n]) => <a href={h} aria-current={h === on ? "page" : undefined}>{t(...n)}</a>);
   return <Html lang={lang} title={`${title} | ${t("ورق", "Waraq")}`} bar="#ffffff" css={[...new Set(["IBM Plex Sans Arabic", "Alexandria", ...fonts])].map(fontHref).concat(asset("site.css"))} js={js ? [asset(js)] : []} head={<meta name="description" content={desc} />}>
     <a class="skip" href="#main">{t("انتقل للمحتوى", "Skip to content")}</a>
-    <header class="head"><a class="logo" href="/"><Logo lang={lang} size={34} /></a>
+    <header class="head"><a class="logo" href="/" aria-label={t("ورق", "Waraq")}><Logo lang={lang} size={34} /></a>
       <nav aria-label={t("القائمة", "Menu")}>{links}</nav>
       <div><a class="in" href="/login">{t("دخول", "Log in")}</a><a class="go" href="/signup">{t("افتح متجرك", "Open your shop")}</a></div></header>
     <main id="main">{children}</main>

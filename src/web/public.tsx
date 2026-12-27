@@ -18,7 +18,7 @@ import { mailReady } from "../modules/outbox.ts";
 
 export const pub = new Hono<Env>();
 const Page = ({ c, title, cls, children }: { c: C; title: string; cls: string; children?: Child }) => <Html lang={c.var.lang} title={title} css={[fontHref("IBM Plex Sans Arabic"), fontHref("Aref Ruqaa"), asset("panel.css")]} js={[asset("panel.js")]} body={cls}>{children}</Html>;
-const Box = ({ c, title, children }: { c: C; title: string; children?: Child }) => <Page c={c} title={`${title} | Waraq`} cls="gate"><main><a class="logo" href="/"><Logo lang={c.var.lang} size={38} /></a><h1>{title}</h1>{children}<p class="alt"><a href={`?lang=${c.var.lang === "ar" ? "en" : "ar"}`}>{c.var.lang === "ar" ? "English" : "عربي"}</a></p></main></Page>;
+const Box = ({ c, title, children }: { c: C; title: string; children?: Child }) => <Page c={c} title={`${title} | Waraq`} cls="gate"><main><a class="logo" href="/" aria-label={c.var.t("ورق", "Waraq")}><Logo lang={c.var.lang} size={38} /></a><h1>{title}</h1>{children}<p class="alt"><a href={`?lang=${c.var.lang === "ar" ? "en" : "ar"}`}>{c.var.lang === "ar" ? "English" : "عربي"}</a></p></main></Page>;
 const Err = () => <p class="err" role="alert" hidden></p>;
 
 /** Links to the sample shops appear only where those shops exist (the demo site). */
@@ -40,7 +40,7 @@ pub.get("/signup", async (c) => {
   const { t } = c.var, shop = (c.req.query("shop") ?? "").trim().slice(0, 40), look = THEMES.find((x) => x.id === c.req.query("theme")) ?? THEMES[0], slug = shop ? await freeAddress(shop) : "", [before, after] = storeUrl("my-shop").replace(/^https?:\/\//, "").split("my-shop");
   const places: [string, string][] = [["JO-JOD", t("الأردن (دينار)", "Jordan (JOD)")], ["PS-ILS", t("فلسطين (شيكل)", "Palestine (ILS)")], ["PS-JOD", t("فلسطين (دينار)", "Palestine (JOD)")], ["SA-SAR", t("السعودية (ريال)", "Saudi Arabia (SAR)")], ["AE-AED", t("الإمارات (درهم)", "UAE (AED)")], ["EG-EGP", t("مصر (جنيه)", "Egypt (EGP)")]];
   return c.html(<Page c={c} title={`${t("افتح متجرك", "Open your shop")} | Waraq`} cls="gate start"><main>
-    <header><a class="logo" href="/"><Logo lang={c.var.lang} size={36} /></a><a href={`?lang=${c.var.lang === "ar" ? "en" : "ar"}`}>{c.var.lang === "ar" ? "English" : "عربي"}</a></header>
+    <header><a class="logo" href="/" aria-label={c.var.t("ورق", "Waraq")}><Logo lang={c.var.lang} size={36} /></a><a href={`?lang=${c.var.lang === "ar" ? "en" : "ar"}`}>{c.var.lang === "ar" ? "English" : "عربي"}</a></header>
     <form method="post" action="/signup" data-ajax data-steps>
       <section data-step><h1>{t("شو اسم محلك؟", "What's your shop called?")}</h1>
         <input class="name" name="shop" required minlength={2} maxlength={80} value={shop} autofocus={!shop} aria-label={t("اسم المتجر", "Shop name")} placeholder={t("مثل: عطور سارة", "Such as: Sara Perfumes")} autocomplete="organization" />
