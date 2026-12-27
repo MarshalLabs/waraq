@@ -144,17 +144,13 @@ flowchart LR
   Q --> X[Email, WhatsApp, JoFotara, PayTabs]
 ```
 
-```mermaid
-stateDiagram-v2
-  direction LR
-  [*] --> Placed: pieces reserved
-  Placed --> Courier: stock leaves at cost
-  Courier --> Delivered: invoice and sale recorded
-  Courier --> Refused: stock returns, buyer marked
-  Delivered --> Settled: courier pays, minus fee
-  Settled --> [*]
-  Refused --> [*]
-```
+| Order step | Stock | Books | Customer |
+|---|---|---|---|
+| Placed | Pieces reserved | | Added or matched by phone |
+| Given to the courier | Leaves the shelf at average cost | Goods on the way | |
+| Delivered | | Invoice, sale, tax and cost recorded | Counted as accepted |
+| Refused | Back on the shelf | No sale, no invoice | Marked for next time |
+| Courier pays | | Cash received, minus the fee | |
 
 **Stack:** TypeScript, [Hono](https://hono.dev) with server-rendered pages, PostgreSQL, Zod, Sharp. There is no front-end framework.
 
