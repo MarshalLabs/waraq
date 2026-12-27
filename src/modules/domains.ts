@@ -32,13 +32,13 @@ export async function addDomain(tenant: string, v: string) {
   const host = cleanHost(v); if ((await domains(tenant)).length >= 5) throw new UserError("5 دومينات بالكثير.", "Five domains at most.");
   // An unproven claim by another shop does not block the real owner: the newest claim replaces it, and only DNS decides.
   await iam.run("delete from iam.domains where host = $1 and verified_at is null and tenant_id <> $2", [host, tenant]);
-  await iam.run("insert into iam.domains(host, tenant_id, token) values ($1,$2,$3) on conflict (host) do nothing", [host, tenant, `kolshi-${token(15)}`]);
+  await iam.run("insert into iam.domains(host, tenant_id, token) values ($1,$2,$3) on conflict (host) do nothing", [host, tenant, `waraq-${token(15)}`]);
   if (!(await iam.one("select 1 from iam.domains where host = $1 and tenant_id = $2", [host, tenant]))) throw new UserError("هذا الدومين مربوط بمتجر ثاني.", "This domain is connected to another shop.", 409);
 }
 export async function dropDomain(tenant: string, host: string) { await iam.run("delete from iam.domains where host = $1 and tenant_id = $2", [host, tenant]); await loadDomains(); }
 export async function checkDomain(tenant: string, host: string): Promise<{ txt: boolean; points: boolean }> {
   const d = await iam.one("select host, token from iam.domains where host = $1 and tenant_id = $2", [host, tenant]); if (!d) throw new UserError("الدومين غير موجود.", "This domain does not exist.", 404);
-  const t = await look.txt(`_kolshi.${host}`), p = await look.points(host), ok = t.includes(d.token);
+  const t = await look.txt(`_waraq.${host}`), p = await look.points(host), ok = t.includes(d.token);
   if (ok) { await iam.run("update iam.domains set verified_at = now() where host = $1 and tenant_id = $2", [host, tenant]); await loadDomains(); }
   return { txt: ok, points: p.length > 0 };
 }

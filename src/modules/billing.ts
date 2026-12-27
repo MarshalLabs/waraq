@@ -1,4 +1,4 @@
-/** Answering plan requests. The owner of Kolshi checks the transfer at the bank, then says yes or no here. */
+/** Answering plan requests. The owner of Waraq checks the transfer at the bank, then says yes or no here. */
 import { iam, iamTx, type Row } from "../db.ts";
 import { PLANS, plan } from "./plans.ts";
 import { queue } from "./outbox.ts";

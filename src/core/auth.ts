@@ -24,7 +24,7 @@ export async function limit(key: string, max: number, seconds: number): Promise<
 export const event = (kind: string, m: Meta, userId: string | null, tenantId: string | null = null, detail = "") =>
   iam.run("insert into iam.security_events(kind, ip, user_id, tenant_id, detail) values ($1,$2,$3,$4,$5)", [kind, m.ip, userId, tenantId, detail.slice(0, 200)]);
 
-const COMMON = ["password", "123456", "qwerty", "kolshi", "admin", "letmein", "iloveyou", "welcome"];
+const COMMON = ["password", "123456", "qwerty", "waraq", "admin", "letmein", "iloveyou", "welcome"];
 export function assertPassword(pw: string, email: string) {
   if (pw.length < 12 || pw.length > 200) throw new UserError("كلمة المرور لازم تكون 12 حرفًا على الأقل. جملة قصيرة أسهل للحفظ.", "Use at least 12 characters. A short sentence is easier to remember.");
   const low = pw.toLowerCase(), left = COMMON.concat(email.split("@")[0].toLowerCase()).filter((w) => w.length > 2).reduce((s, w) => s.replaceAll(w, ""), low);
@@ -205,7 +205,7 @@ export async function askReset(email: string, m: Meta, ar: boolean) {
   await limit(`reset-ip:${m.ip}`, 10, 3600); await limit(`reset:${email}`, 3, 3600);
   const u = await iam.one("select id from iam.users where email = $1", [email]); if (!u) return;
   const link = `${config.origin}/reset/${await emailKey(u.id, "reset", 1)}`; await event("reset_asked", m, u.id);
-  await queue({ channel: "email", kind: "reset", to: email, subject: ar ? "كلمة مرور جديدة لحسابك في كلشي" : "A new password for your Kolshi account", body: ar ? `وصلنا طلب لتغيير كلمة مرورك. الرابط شغّال ساعة واحدة ومرة واحدة.\n${link}\nإذا مش إنت اللي طلبت، تجاهل الرسالة. كلمة مرورك ما تغيّرت.` : `Someone asked to change your password. The link works once, for one hour.\n${link}\nIf it was not you, ignore this email. Your password has not changed.` });
+  await queue({ channel: "email", kind: "reset", to: email, subject: ar ? "كلمة مرور جديدة لحسابك في ورق" : "A new password for your Waraq account", body: ar ? `وصلنا طلب لتغيير كلمة مرورك. الرابط شغّال ساعة واحدة ومرة واحدة.\n${link}\nإذا مش إنت اللي طلبت، تجاهل الرسالة. كلمة مرورك ما تغيّرت.` : `Someone asked to change your password. The link works once, for one hour.\n${link}\nIf it was not you, ignore this email. Your password has not changed.` });
 }
 export const readKey = (t: string, kind: "reset" | "verify") => iam.one("select k.user_id, u.email from iam.email_keys k join iam.users u on u.id = k.user_id where k.token_hash = $1 and k.kind = $2 and k.used_at is null and k.expires_at > now()", [sha256(t), kind]);
 export async function reset(t: string, pw: string, m: Meta) {
@@ -224,7 +224,7 @@ export async function reset(t: string, pw: string, m: Meta) {
 export async function askVerify(user: string, email: string, ar: boolean) {
   await limit(`verify:${user}`, 4, 3600);
   const link = `${config.origin}/verify/${await emailKey(user, "verify", 72)}`;
-  await queue({ channel: "email", kind: "verify", to: email, subject: ar ? "أكّد بريدك في كلشي" : "Confirm your email for Kolshi", body: ar ? `كبسة وحدة عشان نتأكد إن البريد إلك. بنحتاجه إذا نسيت كلمة مرورك.\n${link}` : `One tap so we know this address is yours. We need it if you forget your password.\n${link}` });
+  await queue({ channel: "email", kind: "verify", to: email, subject: ar ? "أكّد بريدك في ورق" : "Confirm your email for Waraq", body: ar ? `كبسة وحدة عشان نتأكد إن البريد إلك. بنحتاجه إذا نسيت كلمة مرورك.\n${link}` : `One tap so we know this address is yours. We need it if you forget your password.\n${link}` });
 }
 export async function verify(t: string): Promise<boolean> {
   const k = await readKey(t, "verify"); if (!k) return false;

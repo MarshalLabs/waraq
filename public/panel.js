@@ -63,7 +63,7 @@ if (pos) {
   tiles.forEach((b) => b.addEventListener("click", () => add(b))); f.addEventListener("input", draw); draw();
   f.code.addEventListener("input", () => { deal = null; clearTimeout(wait); const v = f.code.value.trim(); if (v) wait = setTimeout(async () => { try { const r = await (await fetch(`/app/pos/code?code=${encodeURIComponent(v)}`)).json(); if (f.code.value.trim() === v) { deal = r; draw(); } } catch { msg.textContent = offline; } }, 300); });
   // ── without internet: a sale is written on this device first, then sent. Each has its own key, so it can never be saved twice. ──
-  const box = `kolshi-pos-${pos.dataset.shop}`, off = "offline" in pos.dataset, net = $(".net", f), shelf = $(".held");
+  const box = `waraq-pos-${pos.dataset.shop}`, off = "offline" in pos.dataset, net = $(".net", f), shelf = $(".held");
   const kept = () => { try { return JSON.parse(localStorage.getItem(box)) ?? []; } catch { return []; } }, keep = (l) => { localStorage.setItem(box, JSON.stringify(l)); show2(); };
   window.held = () => kept().length > 0;
   const show2 = () => { const l = kept(); shelf.hidden = !l.length; $("ul", shelf).replaceChildren(...l.map((s) => { const li = document.createElement("li"), a = document.createElement("span"), b = document.createElement("b"); a.textContent = `${new Date(s.at).toLocaleTimeString(ar ? "ar-JO-u-nu-latn" : "en-GB", { hour: "numeric", minute: "2-digit" })} · ${s.names}`; b.textContent = cur(s.expect); li.append(a, b); if (s.bad) { const p = document.createElement("p"), again = document.createElement("button"), drop = document.createElement("button"); p.className = "bad"; p.textContent = s.bad; again.type = drop.type = "button"; again.className = drop.className = "link"; again.textContent = ar ? "جرّب مرة ثانية" : "Try again"; drop.textContent = ar ? "امسحها" : "Delete it"; again.onclick = () => { keep(kept().map((x) => (x.key === s.key ? { ...x, bad: "" } : x))); sync(); }; drop.onclick = () => { if (drop.dataset.sure) keep(kept().filter((x) => x.key !== s.key)); else { drop.dataset.sure = 1; drop.textContent = ar ? "متأكد؟ البيع ما رح ينحفظ" : "Sure? The sale will not be saved"; } }; li.append(p, again, drop); } return li; })); };
@@ -101,7 +101,7 @@ $$("[data-copy]").forEach((i) => i.addEventListener("focus", () => i.select()));
 
 document.querySelector(".tabs [aria-current]")?.scrollIntoView({ block: "nearest", inline: "center" });
 // Sizes of the bars. The page's rules allow no styles inside the HTML, so they are set here.
-$$(".bars i,.line i,.fall i,.path i").forEach((i) => { for (const [k, v] of Object.entries(i.dataset)) i.style.setProperty(`--${k}`, v); });
+$$(".bars i,.line i,.fall i,.path i,.meter i").forEach((i) => { for (const [k, v] of Object.entries(i.dataset)) i.style.setProperty(`--${k}`, v); });
 // The small card beside a product follows what the owner types.
 const seen = $("[data-seen-name]");
 if (seen) { const empty = seen.textContent, pr = $("[data-seen-price]"), n = $("[name=name_ar]"), v = $("[name=v0_price]");
@@ -167,3 +167,27 @@ if (grid) {
   const by = (sale) => { const p = Number(west($("[data-by]", grid).value).replace("%", "")); if (!p || p <= -100 || p > 1000) { $("[data-by]", grid).focus(); return; } const step = 10 ** Math.max(0, d - 2) * 5; for (const r of $$("tbody tr", grid)) { const a = $("[name^=p_]", r), o = $("[name^=o_]", r), was = toUnits(a.value, d), v = Math.max(step, Math.round((was * (100 + p)) / 100 / step) * step); if (sale) { if (v >= was) continue; if (!o.value) o.value = plain(was); } a.value = plain(v); if (!sale && o.value && toUnits(o.value, d) <= v) o.value = ""; } run(); };
   $("[data-raise]", grid).addEventListener("click", () => by(false)); $("[data-sale]", grid).addEventListener("click", () => by(true)); grid.addEventListener("input", run);
 }
+
+// The box that finds and does. It asks the server while the owner types; nothing changes until a button in it is pressed.
+const box = $("#ask");
+if (box) {
+  const q = $("[name=q]", box), out = $(".asked", box), hint = out.innerHTML; let wait, turn = 0;
+  const open = () => { if (!box.open) box.showModal(); q.focus(); q.select(); };
+  const run = async () => { const v = q.value.trim(), me = ++turn; if (!v) { out.innerHTML = hint; return; } try { const r = await fetch(`/app/ask?part=1&q=${encodeURIComponent(v)}`), h = await r.text(); if (me !== turn) return; if (r.redirected || !r.ok) { location.href = "/app/ask?q=" + encodeURIComponent(v); return; } out.innerHTML = h; } catch { if (me === turn) out.textContent = offline; } };
+  $$("[data-ask]").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); document.body.classList.remove("open"); open(); }));
+  addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.code === "KeyK") { e.preventDefault(); open(); } });
+  q.addEventListener("input", () => { clearTimeout(wait); wait = setTimeout(run, 160); });
+  box.addEventListener("click", (e) => { if (e.target === box) box.close(); const b = e.target.closest("[data-try]"); if (b) { q.value = b.textContent; q.focus(); run(); } });
+  box.addEventListener("keydown", (e) => { if (!["ArrowDown", "ArrowUp", "Enter"].includes(e.key)) return; const l = $$(".asked li a,.asked li button", box), i = l.indexOf(document.activeElement); if (e.key === "Enter") { if (e.target === q) { e.preventDefault(); l[0]?.focus(); } return; } e.preventDefault(); (l[i + (e.key === "ArrowDown" ? 1 : -1)] ?? q).focus(); });
+}
+document.addEventListener("click", (e) => { const n = $(".new[open]"); if (n && !n.contains(e.target)) n.open = false; });
+
+// Many orders at once: only the steps that fit the chosen orders are offered.
+const many = $("[data-many]");
+if (many) {
+  const bar = $(".bulk", many), all = $("[data-all]", many), picks = $$("[name=ids]", many), run = () => { const on = picks.filter((x) => x.checked); bar.hidden = !on.length; all.checked = on.length === picks.length; all.indeterminate = !!on.length && !all.checked; $("[data-count]", bar).textContent = ar ? `اخترت ${on.length}` : `${on.length} chosen`; $$("[data-for]", bar).forEach((b) => { const n = on.filter((x) => x.dataset.s === b.dataset.for).length; b.hidden = !n; }); };
+  all.addEventListener("change", () => { picks.forEach((x) => (x.checked = all.checked)); run(); }); many.addEventListener("change", run); run();
+  $("[data-slips]", bar).addEventListener("click", () => open(`/app/orders/slips?ids=${picks.filter((x) => x.checked).map((x) => x.value).join(",")}`, "_blank", "noopener"));
+}
+// The browser's own file button speaks the browser's language, not the shop's. This one speaks the panel's.
+$$("[type=file]").filter((i) => !i.closest(".drop")).forEach((i) => { const w = document.createElement("span"), b = document.createElement("b"), n = document.createElement("span"); w.className = "filepick"; b.textContent = i.multiple ? (ar ? "اختار ملفات" : "Choose files") : ar ? "اختار ملف" : "Choose a file"; const say = () => (n.textContent = i.files.length > 1 ? (ar ? `${i.files.length} ملفات` : `${i.files.length} files`) : i.files[0]?.name ?? (ar ? "أو اسحبه لهون" : "or drop it here")); i.before(w); w.append(b, n, i); i.addEventListener("change", say); say(); });

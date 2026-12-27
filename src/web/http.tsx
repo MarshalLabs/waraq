@@ -14,7 +14,7 @@ export type T = (ar: string, en: string) => string;
 export type Env = { Variables: { session: Session; lang: Lang; t: T; nonce: string; store: any; base: string; settings: any; preview: boolean } };
 export type C = Context<Env>;
 
-const COOKIE = config.prod ? "__Host-kolshi" : "kolshi";
+const COOKIE = config.prod ? "__Host-waraq" : "waraq";
 export const cookieOpts = { httpOnly: true, secure: config.prod, sameSite: "Lax", path: "/" } as const;
 export const setSession = (c: C, t: string) => setCookie(c, COOKIE, t, { ...cookieOpts, maxAge: 7 * 86400 });
 export const clearSession = (c: C) => deleteCookie(c, COOKIE, { path: "/", secure: config.prod });

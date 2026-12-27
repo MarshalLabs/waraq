@@ -25,7 +25,7 @@ for (const [th, shop] of Object.entries(SHOPS).sort(([a]) => (a === MAIN ? -1 : 
   const owner = user, t = await createTenant(owner, { slug, name, country: "JO", currency: "JOD" }), run = <T,>(f: (d: any) => Promise<T>) => withTenant(t, owner, f);
   await run((d) => setupTenant(d, { name, country: "JO", currency: "JOD", theme: th, phone: "0790000000" }));
   await run(async (d) => {
-    await d.run("update settings set published = true, cashback_bp = 300, name_en = $1, tagline_ar = $2, tagline_en = $3, announcement_ar = $4, announcement_en = $5, transfer_note = 'كليك: KOLSHI-DEMO (مثال)'", [shop.name[1], ...shop.tagline, ...shop.note]);
+    await d.run("update settings set published = true, cashback_bp = 300, name_en = $1, tagline_ar = $2, tagline_en = $3, announcement_ar = $4, announcement_en = $5, transfer_note = 'كليك: WARAQ-DEMO (مثال)'", [shop.name[1], ...shop.tagline, ...shop.note]);
     await d.run("update shipping_zones set free_over = $1", [th === "khudra" ? 20_000 : 60_000]);
     await d.run("update pages set draft = $1, live = $1 where slug = 'home'", [JSON.stringify(HOMES[th])]);
     if (main) await moveMoney(d, "capital", 1_500_000, "رأس مال البداية");

@@ -15,9 +15,9 @@ test("the account locks after repeated wrong passwords, even for the right one",
 test("one address cannot try many accounts", async () => { const b = new Browser(); let last = 0; await Promise.all(Array.from({ length: 34 }, () => login(b, `${rnd()}@e.com`, "x").then((r) => { if (r.status === 429) last++; }))); assert.ok(last >= 4); });
 test("the session is stored only as a hash, the cookie is http-only, and logout ends it", async () => {
   const b = new Browser(), r = await b.raw("/login", { method: "POST", headers: b.headers({ origin: "http://localhost:4000", "x-fetch": "1" }), body: new URLSearchParams({ email: s.email, password: PW }) }), set = r.headers.getSetCookie().join();
-  assert.match(set, /HttpOnly/i); assert.match(set, /SameSite=Lax/i); const tok = b.jar.get("kolshi")!;
+  assert.match(set, /HttpOnly/i); assert.match(set, /SameSite=Lax/i); const tok = b.jar.get("waraq")!;
   assert.equal((await iam.all("select 1 from iam.sessions where token_hash = $1::bytea", [Buffer.from(tok)])).length, 0);
-  assert.equal((await b.get("/app")).status, 200); await b.post("/logout", {}); b.jar.set("kolshi", tok); assert.equal((await b.get("/app")).status, 302);
+  assert.equal((await b.get("/app")).status, 200); await b.post("/logout", {}); b.jar.set("waraq", tok); assert.equal((await b.get("/app")).status, 302);
 });
 test("changing the password logs other devices out", async () => { const t = await openShop(), o = new Browser(); await login(o, t.email, PW); assert.equal((await o.get("/app")).status, 200); assert.equal((await t.b.post("/app/account/password", { current: PW, next: "another long sentence 9" })).status, 200); assert.equal((await o.get("/app")).status, 302); assert.equal((await t.b.get("/app")).status, 200); });
 test("a form without the page key, or from another site, is refused", async () => {
@@ -28,9 +28,9 @@ test("two-step login: needs the code, a code works once, backup codes work once"
   const t = await openShop(), page = await t.b.raw("/app/account/mfa", { method: "POST", headers: t.b.headers({ origin: "http://localhost:4000" }), body: new URLSearchParams({ _csrf: t.b.csrf }) }), secret = /<bdi dir="ltr">([A-Z2-7 ]+)<\/bdi>/.exec(await page.text())![1].replace(/ /g, "");
   const stored = (await iam.one("select totp_secret from iam.users where email = $1", [t.email]))!.totp_secret; assert.ok(!stored.includes(secret), "the secret is encrypted in the database");
   const now = Math.floor(Date.now() / 30000), on = await t.b.raw("/app/account/mfa/on", { method: "POST", headers: t.b.headers({ origin: "http://localhost:4000" }), body: new URLSearchParams({ _csrf: t.b.csrf, code: totpAt(secret, now - 1) }) }), codes = [...(await on.text()).matchAll(/<li><bdi dir="ltr">(\w+)<\/bdi>/g)].map((m) => m[1]); assert.equal(codes.length, 8);
-  const b = new Browser(); await login(b, t.email, PW); assert.equal((await b.get("/app")).headers.get("location"), "/mfa"); const old = b.jar.get("kolshi")!;
+  const b = new Browser(); await login(b, t.email, PW); assert.equal((await b.get("/app")).headers.get("location"), "/mfa"); const old = b.jar.get("waraq")!;
   assert.equal((await b.post("/mfa", { code: "000000" })).status, 401); assert.equal((await b.post("/mfa", { code: totpAt(secret, now - 1) })).status, 401, "a used code is refused");
-  assert.equal((await b.post("/mfa", { code: totpAt(secret, now) })).to, "/app"); assert.equal((await b.get("/app")).status, 200); assert.notEqual(b.jar.get("kolshi"), old);
+  assert.equal((await b.post("/mfa", { code: totpAt(secret, now) })).to, "/app"); assert.equal((await b.get("/app")).status, 200); assert.notEqual(b.jar.get("waraq"), old);
   const c = new Browser(); await login(c, t.email, PW); assert.equal((await c.post("/mfa", { code: codes[0] })).to, "/app"); const e = new Browser(); await login(e, t.email, PW); assert.equal((await e.post("/mfa", { code: codes[0] })).status, 401);
 });
 test("each role opens only its own pages, and cannot act outside them", async () => {

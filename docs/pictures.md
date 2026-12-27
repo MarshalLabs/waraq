@@ -2,8 +2,8 @@
 
 These pictures are for the sample shops only. A real shop uses its own photos.
 
-- **Made for Kolshi** in Blender: the perfume bottles (`oud`), book covers and shelf (`waraq`), coffee bags (`bunn`), and the chocolate (`hala`), skin care bottles (`subh`), speakers and headphones (`jihaz`), and the furniture room (`rukn`) with some pieces from the models below. All shop, book and perfume names are invented.
-- **Amazon Berkeley Objects (ABO)**, photos and 3D models, © Amazon.com, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), [amazon-berkeley-objects.s3.amazonaws.com](https://amazon-berkeley-objects.s3.amazonaws.com/index.html). Backgrounds were removed, colours and sizes changed, and invented names given. Amazon and its brands have nothing to do with Kolshi.
+- **Made for Waraq** in Blender: the perfume bottles (`oud`), book covers and shelf (`waraq`), coffee bags (`bunn`), and the chocolate (`hala`), skin care bottles (`subh`), speakers and headphones (`jihaz`), and the furniture room (`rukn`) with some pieces from the models below. All shop, book and perfume names are invented.
+- **Amazon Berkeley Objects (ABO)**, photos and 3D models, © Amazon.com, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), [amazon-berkeley-objects.s3.amazonaws.com](https://amazon-berkeley-objects.s3.amazonaws.com/index.html). Backgrounds were removed, colours and sizes changed, and invented names given. Amazon and its brands have nothing to do with Waraq.
 - **Khronos sample models**: the plant in the room, CC BY 4.0 / CC0 as stated beside each model in [glTF-Sample-Assets](https://github.com/KhronosGroup/glTF-Sample-Assets).
 
 Before using these pictures in paid advertising, replace the ones that show a recognisable product.

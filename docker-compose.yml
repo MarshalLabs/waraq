@@ -1,4 +1,4 @@
-# Try Kolshi on your own computer: docker compose up --build, then open http://localhost:4000
+# Try Waraq on your own computer: docker compose up --build, then open http://localhost:4000
 # These passwords are for a local trial only. For real use, follow docs/going-live.md.
 services:
   db:

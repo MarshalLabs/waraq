@@ -4,7 +4,7 @@ One app and one PostgreSQL database. No separate queue, cache or second service:
 
 ```
 buyer ── my-shop.example-shops.com ─┐                 ┌─ login kolshi_auth ── iam.*     people, sessions, shops
-                                    ├─ Kolshi (Node) ─┤
+                                    ├─ Waraq (Node) ─┤
 owner ── app.example.com ───────────┘                 └─ login kolshi_app ─── public.*  one business at a time
                                                          login kolshi_owner ─ changes tables; the running app never has it
 ```
