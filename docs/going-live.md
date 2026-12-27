@@ -12,5 +12,5 @@ Not done yet: this has never run on a public server. The list is what must be tr
 8. **Email**: set `SMTP_URL` and `MAIL_FROM` from any email service, and add its SPF and DKIM records. Without it, password reset and order emails do not go out.
 9. **Shops' own domains**: Caddy with on-demand certificates, asking `http://localhost:4000/tls-ask` first. It says yes only to domains that an owner proved. Only `/tls-ask` from the same machine should be reachable this way.
 10. **Plans**: set `PLAN_PAY_TO` to what owners should see (CliQ name or IBAN). `npm run plans` lists who says they paid; after you see the money, `npm run plans -- yes ID`.
-11. **First real tries, with a small amount**: one PayTabs payment and refund, one WhatsApp message, one JoFotara invoice. These three were built from the companies' documentation and tested against pretend answers only.
+11. **First real tries, with a small amount**: one PayTabs payment and refund, one WhatsApp message, one JoFotara invoice, and one delivered order sent to each ad account you use (check it in their test tool). These were built from the companies' documentation and tested against pretend answers only.
 12. **Before the first paying shop**: an outside security test, privacy policy and terms, and an accountant who checks the first JoFotara invoices.

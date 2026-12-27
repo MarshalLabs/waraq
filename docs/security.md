@@ -26,6 +26,9 @@ No system is unhackable, and this document does not say so. It says what is prot
 | Reading saved keys of other services | Sealed with a key outside the database, never shown again, owner only | `growth.test.ts` |
 | Password reset links | One use, short life, stored as a hash, all devices logged out. The answer is the same for unknown emails | `growth.test.ts` |
 | Leftovers after erasing a person | Orders, quotes, notes and saved emails are cleaned. Tax records stay | `growth.test.ts`, `shop.test.ts` |
+| Invented reviews | Only the buyer's own order page takes one, after delivery, once for each product bought | `selling.test.ts` |
+| Buyers' phones going to ad companies | Only for people who came from that company's ad, and only if the owner turned it on. The phone is sent as a hash. The privacy policy must say this | `selling.test.ts` |
+| Baskets that were left | Opened only with a long random link, and deleted after 30 days | `selling.test.ts` |
 | Known holes in libraries | 8 main libraries plus fonts, `npm audit` clean on 27 Dec 2026 | run it again before each release |
 
 Card numbers are never asked for or stored. The counter keeps product names and prices in the browser so it can work offline; logging out clears the saved page.
