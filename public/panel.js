@@ -191,3 +191,19 @@ if (many) {
 }
 // The browser's own file button speaks the browser's language, not the shop's. This one speaks the panel's.
 $$("[type=file]").filter((i) => !i.closest(".drop")).forEach((i) => { const w = document.createElement("span"), b = document.createElement("b"), n = document.createElement("span"); w.className = "filepick"; b.textContent = i.multiple ? (ar ? "اختار ملفات" : "Choose files") : ar ? "اختار ملف" : "Choose a file"; const say = () => (n.textContent = i.files.length > 1 ? (ar ? `${i.files.length} ملفات` : `${i.files.length} files`) : i.files[0]?.name ?? (ar ? "أو اسحبه لهون" : "or drop it here")); i.before(w); w.append(b, n, i); i.addEventListener("change", say); say(); });
+
+// Opening a shop: two short steps, and the shop on the side follows what is typed.
+{ const f = $("[data-steps]"); if (f) {
+  const steps = $$("[data-step]", f), name = f.elements.shop, slug = f.elements.slug; let mine = false, wait = 0;
+  const go = (n) => { steps.forEach((x, i) => (x.hidden = i !== n)); scrollTo(0, 0); (n ? f.elements.name : name).focus(); };
+  const next = () => { for (const i of $$("input", steps[0])) if (!i.checkValidity()) { if (i === slug) i.closest("details").open = true; i.reportValidity(); return; } go(1); };
+  const line = (v) => $$("[data-slug]").forEach((x) => (x.textContent = v || "my-shop"));
+  steps[1].hidden = true; $$("[data-next],[data-back]", f).forEach((b) => (b.hidden = false)); $("[data-next]", f).onclick = next; $("[data-back]", f).onclick = () => go(0);
+  steps[0].addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches("input")) { e.preventDefault(); next(); } });
+  slug.oninput = () => { mine = !!slug.value; line(slug.value); };
+  name.oninput = () => {
+    const b = $("[data-shopname]"); b.textContent = name.value.trim() || b.dataset.empty; if (mine) return; clearTimeout(wait); slug.value = "";
+    wait = setTimeout(async () => { const v = name.value; try { const r = await fetch("/signup/address?shop=" + encodeURIComponent(v)); if (!r.ok) return; const j = await r.json(); if (!mine && v === name.value) { slug.value = j.slug; line(j.slug); } } catch { /* the server picks an address if this fails */ } }, 300);
+  };
+  f.addEventListener("change", (e) => { if (!e.target.dataset.look) return; const old = $("[data-look-now]"), n = old.cloneNode(); n.src = e.target.dataset.look; old.replaceWith(n); $("[data-look-name]").textContent = e.target.dataset.called; });
+} }

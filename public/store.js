@@ -13,12 +13,36 @@ function basket(s) {
   document.dispatchEvent(new CustomEvent("basket", { detail: s }));
 }
 let gone;
-function toast(s, v) {
-  $(".toast")?.remove(); clearTimeout(gone);
-  const l = s.lines.find((x) => x.v === v), t = el("div", "toast"), i = el("img"), w = el("div"), a = el("a", "btn", ar ? "شوف السلة" : "See cart"); t.setAttribute("role", "status");
-  i.src = l.img; i.alt = ""; w.append(el("strong", "", ar ? "صارت بالسلة" : "It is in the cart"), el("span", "", `${l.name} × ${l.qty}`)); a.href = `${base}/cart`;
-  const x = el("button", "", "×"); x.type = "button"; x.setAttribute("aria-label", ar ? "سكّر" : "Close"); x.onclick = () => t.remove();
-  t.append(i, w, a, x); document.body.append(t); gone = setTimeout(() => t.matches(":hover,:focus-within") || t.remove(), 6000);
+/** The basket opens at the side of the page, so buying more or going on to order are both one tap away. */
+let drawer;
+function toast(s, v) { fill(s, v); if (!drawer.open) drawer.showModal(); $("[data-order]", drawer)?.focus({ preventScroll: true }); }
+function fill(s, v) {
+  if (!drawer) { drawer = el("dialog", "drawer"); drawer.setAttribute("aria-label", ar ? "السلة" : "Cart"); drawer.addEventListener("click", (e) => e.target === drawer && drawer.close()); document.body.append(drawer); }
+  const head = el("header"), x = el("button", "x", "×"), list = el("ul"), foot = el("footer"), pic = (src) => { const i = el("img"); i.src = src; i.alt = ""; return i; };
+  x.type = "button"; x.setAttribute("aria-label", ar ? "سكّر" : "Close"); x.onclick = () => drawer.close(); head.append(el("h2", "", ar ? "سلتك" : "Your cart"), x);
+  if (!s.count) { const w = el("div", "bare0"), a = el("a", "btn", ar ? "شوف المنتجات" : "See products"); a.href = `${base}/shop`; w.append(el("p", "", ar ? "لسا فاضية." : "Still empty."), a); drawer.replaceChildren(head, w); return; }
+  for (const l of s.lines) {
+    const li = el("li", l.v === v ? "new" : ""), w = el("div"), st = el("span", "stepper"), n = el("input"), b = (t, d, label) => { const k = el("button", "", t); k.type = "button"; k.dataset.step = d; k.setAttribute("aria-label", label); return k; };
+    n.type = "number"; n.min = 0; n.max = 99; n.value = l.qty; n.dataset.set = l.v; n.setAttribute("aria-label", ar ? `كمية ${l.name}` : `Quantity of ${l.name}`);
+    st.append(b("+", 1, ar ? "زيد" : "More"), n, b("−", -1, ar ? "نقّص" : "Less")); w.append(el("strong", "", l.name), st); li.append(pic(l.img), w, el("b", "", l.total)); list.append(li);
+  }
+  const mid = el("div", "mid"); mid.append(list);
+  if (s.free) { const g = el("div", "togo"), bar = el("i"), in0 = el("i"); in0.style.width = s.free.part + "%"; bar.append(in0); g.append(el("p", "", s.free.left ? (ar ? `باقي ${s.free.left} وبيصير التوصيل علينا` : `${s.free.left} more and delivery is free`) : ar ? "التوصيل علينا" : "Delivery is free"), bar); head.after(g); mid.prepend(g); }
+  if (s.near) mid.append(el("p", "near", s.near));
+  if (s.more?.length) { const m = el("section", "also"); m.append(el("h3", "", ar ? "بيلبقوا معها" : "Goes well with it")); for (const p of s.more) { const r = el("div"), a = el("a", "", p.name), k = el(p.v ? "button" : "a", "btn ghost", p.v ? (ar ? "ضيف" : "Add") : ar ? "اختار" : "Choose"); a.href = `${base}/p/${encodeURIComponent(p.slug)}`; k.setAttribute("aria-label", `${k.textContent} ${p.name}`); if (p.v) { k.type = "button"; k.onclick = () => take([[p.v, 1]], k); } else k.href = a.href; const w = el("span"); w.append(a, el("small", "", p.price)); r.append(pic(p.img), w, k); m.append(r); } mid.append(m); }
+  const sum = el("p"), go = el("a", "btn wide", ar ? "كمّل الطلب" : "Continue to order"), all = el("b", "", s.deal?.off ? s.deal.after : s.sum); go.href = `${base}/checkout`; go.dataset.order = ""; sum.append(el("span", "", ar ? "المجموع قبل التوصيل" : "Subtotal before delivery"), all);
+  if (s.deal) { const d = el("p", "won"); d.append(el("span", "", s.deal.name), el("b", "", s.deal.off ? "-" + s.deal.off : ar ? "توصيل مجاني" : "Free delivery")); foot.append(d); }
+  foot.append(sum, go); const y = $(".mid", drawer)?.scrollTop ?? 0; drawer.replaceChildren(head, mid, foot); mid.scrollTop = y;
+}
+// The cart button opens the same drawer. Pages that already show the basket keep the plain link.
+if (!$("[data-basket],[data-quiet]") && !location.pathname.endsWith("/cart")) for (const a of $$("a.cart")) a.addEventListener("click", async (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); try { const r = await fetch(`${base}/cart/state`); if (!r.ok) throw 0; toast(await r.json()); } catch { location.href = a.href; } });
+document.addEventListener("basket", (e) => drawer?.open && fill(e.detail));
+// When the buy button leaves the screen, a small bar keeps it within reach.
+const buy = $("#buy .add"); if (buy && !$(".p-bar,.s-bar")) {
+  const pbar = el("div", "buybar"), im = $("main img"), w = el("span"), pr = el("b"), k = el("button", "btn", $("button.btn, .btn", buy)?.textContent.trim() || (ar ? "أضف للسلة" : "Add to cart")), src = $("button.btn", buy); k.type = "button"; k.onclick = () => src.click();
+  const low = () => { pr.textContent = $("[data-price].price b, [data-price] b, .price b")?.textContent ?? ""; k.disabled = src?.disabled; }; w.append(el("strong", "", $("h1")?.textContent ?? ""), pr);
+  if (im) { const i = el("img"); i.src = im.currentSrc || im.src; i.alt = ""; pbar.append(i); } pbar.append(w, k);
+  if (src) { document.body.append(pbar); $("#buy").addEventListener("change", () => setTimeout(low)); low(); new IntersectionObserver(([e]) => { low(); pbar.classList.toggle("on", !e.isIntersecting && e.boundingClientRect.top < 0); }).observe(buy); }
 }
 for (const f of $$("form[data-ajax]")) f.addEventListener("submit", async (e) => {
   e.preventDefault(); if (f.dataset.busy) return; f.dataset.busy = 1;
@@ -69,7 +93,7 @@ const filt = $("details.filter"); if (filt) { document.addEventListener("click",
 // The phone typed at the order form is kept with the basket, as the line under the field says.
 const keepf = $("form[data-keep]"); if (keepf) { let last = ""; const go = () => { const p = keepf.phone.value.trim(), n = $("[name=name]", keepf).value; if (p.replace(/\D/g, "").length < 9 || p + n === last) return; last = p + n; fetch(`${base}/checkout/keep`, { method: "POST", body: new URLSearchParams({ phone: p, name: $("[name=name]", keepf).value }), headers: { "x-fetch": "1" }, keepalive: true }).catch(() => {}); }; for (const k of ["phone", "name"]) $(`[name=${k}]`, keepf).addEventListener("change", go); }
 const shipFor = (sub) => { const z = $("[name=zone]:checked"); return !z || $(".summary")?.dataset.shipfree ? 0 : z.dataset.free !== "" && sub >= +z.dataset.free ? 0 : +z.dataset.fee; };
-const side = $(".summary");
+const side = $(".summary"); if (side && matchMedia("(max-width: 900px)").matches) $("[data-fold]", side)?.removeAttribute("open"); // on a phone the form comes first; the total stays in view
 if (side) $$("[name=zone]").forEach((z) => z.addEventListener("change", () => {
   const sub = +side.dataset.sub, ship = shipFor(sub), total = tax(sub + ship, +side.dataset.bp);
   $("[data-ship]", side).textContent = ship ? fmt(side, ship) : ar ? "مجاني" : "Free";

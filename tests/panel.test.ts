@@ -1,5 +1,5 @@
 import { test, after } from "node:test"; import assert from "node:assert/strict";
-import { addProduct, checkBooks, closeDb, openShop, order, publish } from "./helper.ts";
+import { addProduct, Browser, checkBooks, closeDb, openShop, order, publish } from "./helper.ts";
 import { trust } from "../src/modules/trust.ts"; import { pace } from "../src/web/admin/home.tsx"; import { fold } from "../src/web/admin/ask.tsx";
 after(closeDb);
 const past = (x = {}) => ({ ok: 0, bad: 0, cityAll: 0, cityBad: 0, ...x }), cod = { payment: "cod", paid_at: null };
@@ -34,4 +34,13 @@ test("the goal and the advice: set, shown, removed, and nothing is advised witho
   const s = await openShop(), p = await addProduct(s, { price: "10", cost: "9", qty: 10 }); await publish(s); let h = (await s.b.get("/app")).text; assert.doesNotMatch(h, /class="card ideas"/);
   assert.equal((await s.b.post("/app/goal", { goal: "100" })).status, 200); assert.equal((await s.b.post("/app/goal", { goal: "-5" })).status, 400); for (let i = 0; i < 4; i++) await order(s, [[p.v, 2]]);
   h = (await s.b.get("/app")).text; assert.match(h, /class="goal"/); assert.match(h, /class="card ideas"/); assert.match(h, /app\/purchases\/new/); assert.equal((await s.b.post("/app/goal", { goal: "" })).status, 200); assert.equal((await s.db((d) => d.one("select goal from settings")))!.goal, null);
+});
+test("opening a shop: the address comes from the name, and never lands on someone else's", async () => {
+  const b = new Browser(), name = "متجر نور " + Math.random().toString(36).slice(2, 8), adr = async () => JSON.parse((await b.get(`/signup/address?shop=${encodeURIComponent(name)}`)).text).slug as string, first = await adr(); assert.match(first, /^mtjr-nor-/);
+  const open = (n: number) => new Browser().post("/signup", { shop: name, place: "JO-JOD", theme: "oud", name: "Noor", email: `${first}${n}@example.com`, password: "jumla taweela sahla 5" }); assert.equal((await open(1)).to, "/app"); assert.equal(await adr(), first + "-2"); assert.equal((await open(2)).to, "/app"); assert.equal(await adr(), first + "-3"); assert.equal(JSON.parse((await b.get("/signup/address?shop=www")).text).slug, "www-2");
+});
+test("the side cart: what goes with it is in stock, not already in it, and follows real orders", async () => {
+  const s = await openShop(), [a, bb, cc, out] = [await addProduct(s), await addProduct(s), await addProduct(s), await addProduct(s, { qty: 0 })]; await publish(s); await order(s, [[a.v, 1], [cc.v, 1]]);
+  const b = new Browser(); await b.post(`/s/${s.slug}/cart`, { variant: a.v, qty: 1 }); const st = JSON.parse((await b.get(`/s/${s.slug}/cart/state`)).text); assert.equal(st.count, 1); const got = st.more.map((m: any) => m.v);
+  assert.equal(got[0], cc.v, "bought together comes first"); assert.ok(got.includes(bb.v)); assert.ok(!got.includes(a.v) && !got.includes(out.v)); assert.deepEqual(JSON.parse((await new Browser().get(`/s/${s.slug}/cart/state`)).text).more, []);
 });
