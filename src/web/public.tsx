@@ -35,7 +35,7 @@ pub.get("/signup/address", async (c) => { await auth.limit(`address:${meta(c).ip
 pub.get("/signup", async (c) => {
   const { t } = c.var, shop = (c.req.query("shop") ?? "").trim().slice(0, 40), look = THEMES.find((x) => x.id === c.req.query("theme")) ?? THEMES[0], slug = shop ? await freeAddress(shop) : "", [before, after] = storeUrl("my-shop").replace(/^https?:\/\//, "").split("my-shop");
   const places: [string, string][] = [["JO-JOD", t("الأردن (دينار)", "Jordan (JOD)")], ["PS-ILS", t("فلسطين (شيكل)", "Palestine (ILS)")], ["PS-JOD", t("فلسطين (دينار)", "Palestine (JOD)")], ["SA-SAR", t("السعودية (ريال)", "Saudi Arabia (SAR)")], ["AE-AED", t("الإمارات (درهم)", "UAE (AED)")], ["EG-EGP", t("مصر (جنيه)", "Egypt (EGP)")]];
-  return c.html(<Page c={c} title={`${t("افتح متجرك", "Open your shop")} | Waraq`} cls="gate open"><main>
+  return c.html(<Page c={c} title={`${t("افتح متجرك", "Open your shop")} | Waraq`} cls="gate start"><main>
     <header><a class="logo" href="/"><img src="/assets/icon.svg" alt="" width="36" height="36" /><span>{t("ورق", "Waraq")}</span></a><a href={`?lang=${c.var.lang === "ar" ? "en" : "ar"}`}>{c.var.lang === "ar" ? "English" : "عربي"}</a></header>
     <form method="post" action="/signup" data-ajax data-steps>
       <section data-step><h1>{t("شو اسم محلك؟", "What's your shop called?")}</h1>
