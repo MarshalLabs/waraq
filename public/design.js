@@ -157,5 +157,5 @@ addEventListener("message", (e) => {
   if (m.word && parts()[m.word.i]) { const f = $$("[data-f]", parts()[m.word.i]).find((x) => x.dataset.f === m.word.k); if (f) { f.value = String(m.word.v).slice(0, 2000); dirty = true; if (m.word.k.startsWith("title_ar")) $("summary small", parts()[m.word.i]).textContent = f.value; } }
   if (m.typed && keep()) { quiet = true; save(true); }
 });
-$('form[action$="/store/live"]').addEventListener("submit", async (e) => { if (e.target.dataset.go) return; e.preventDefault(); e.stopImmediatePropagation(); clearTimeout(timer); keep(); if (!(await save(false))) return; e.target.dataset.go = 1; e.target.requestSubmit(); }, true);
+$('form[action$="/live"]').addEventListener("submit", async (e) => { if (e.target.dataset.go) return; e.preventDefault(); e.stopImmediatePropagation(); clearTimeout(timer); keep(); if (!(await save(false))) return; e.target.dataset.go = 1; e.target.requestSubmit(); }, true);
 parts().forEach(dressUp); now = snap(); learn();

@@ -106,3 +106,26 @@ $$(".bars i,.line i,.fall i").forEach((i) => { for (const [k, v] of Object.entri
 const seen = $("[data-seen-name]");
 if (seen) { const empty = seen.textContent, pr = $("[data-seen-price]"), n = $("[name=name_ar]"), v = $("[name=v0_price]");
   n.addEventListener("input", () => (seen.textContent = n.value.trim() || empty)); v?.addEventListener("input", () => { const x = v.value.replace(/[^\d.٠-٩]/g, ""); pr.textContent = x ? pr.dataset.cur.replace("{}", x) : ""; }); }
+
+// The order board: drag a card to where the order is now. The buttons on each card do the same without dragging.
+const kan = $("[data-board]");
+if (kan) {
+  const order = ["new", "confirmed", "shipped", "delivered"], f = $("#move"), sure = $("#sure"), note = $(".note2"), cols = $$("[data-col]", kan); let card, ghost, dx, dy, from, over, hide;
+  const step = (a, k) => { const s = a.dataset.from, i = order.indexOf(s); if (k === "off") return s === "shipped" ? "refused" : s === "delivered" ? (kan.dataset.back === undefined ? null : "returned") : i >= 0 ? "cancelled" : null; return i >= 0 && order.indexOf(k) > i ? k : null; };
+  const say = (t) => { note.textContent = t; note.hidden = false; clearTimeout(hide); hide = setTimeout(() => (note.hidden = true), 4500); };
+  const count = (col, n, v) => { const b = $("[data-n]", col), s = $("[data-v]", col), now = +s.dataset.v + v; b.textContent = +b.textContent + n; s.dataset.v = now; const m = /[\d.,]+/.exec(s.textContent)[0], d = (kan.querySelector("article a b")?.textContent.match(/\.(\d+)/)?.[1] ?? "").length || 2, k = kan.dataset.unit ??= String(10 ** (/د\.أ|JOD/.test(s.textContent) ? 3 : 2)); s.textContent = s.textContent.replace(m, (now / k).toLocaleString("en-US", { minimumFractionDigits: now % k ? d : 0, maximumFractionDigits: 3 })); };
+  async function move(a, k) {
+    const to = step(a, k); if (!to) return; if (k === "off") { $("p", sure).textContent = sure.dataset[to]; sure.returnValue = ""; sure.showModal(); await new Promise((r) => sure.addEventListener("close", r, { once: true })); if (sure.returnValue !== "yes") return; }
+    const was = a.closest("[data-col]"), spot = a.nextSibling, col = cols.find((c) => c.dataset.col === k), v = +a.dataset.total; $(".cards", col).prepend(a); a.classList.add("sent"); count(was, -1, -v); count(col, 1, v);
+    const undo = (t) => { spot ? spot.before(a) : $(".cards", was).append(a); count(col, -1, -v); count(was, 1, v); a.classList.remove("sent"); say(t); };
+    try { f.to.value = to; const r = await fetch(`/app/orders/${a.dataset.id}/to`, { method: "POST", body: new URLSearchParams(new FormData(f)), headers: { "x-fetch": "1" } }), j = await r.json(); if (!r.ok) return undo(j.error); a.dataset.from = to; a.classList.remove("sent", "late"); const fresh = new DOMParser().parseFromString(await (await fetch(location.href)).text(), "text/html").querySelector(`[data-id="${a.dataset.id}"]`); if (fresh) a.replaceWith(document.adoptNode(fresh)); } catch { undo(offline); }
+  }
+  kan.addEventListener("click", (e) => { const b = e.target.closest("[data-next]"); if (b) move(b.closest("article"), b.dataset.next); });
+  kan.addEventListener("pointerdown", (e) => { const a = e.target.closest("article"); if (!a || e.button || e.pointerType === "touch" || e.target.closest("button,.do a")) return; card = a; from = [e.clientX, e.clientY]; });
+  addEventListener("pointermove", (e) => {
+    if (!card) return; if (!ghost) { if (Math.hypot(e.clientX - from[0], e.clientY - from[1]) < 7) return; const r = card.getBoundingClientRect(); dx = from[0] - r.left; dy = from[1] - r.top; ghost = card.cloneNode(true); ghost.classList.add("fly"); ghost.style.width = r.width + "px"; document.body.append(ghost); card.classList.add("gone"); kan.classList.add("moving"); cols.forEach((c) => c.classList.toggle("shut", !step(card, c.dataset.col) && !c.contains(card))); getSelection().removeAllRanges(); }
+    e.preventDefault(); ghost.style.translate = `${e.clientX - dx}px ${e.clientY - dy}px`; const c = document.elementsFromPoint(e.clientX, e.clientY).map((x) => x.closest?.("[data-col]")).find(Boolean); over = c && step(card, c.dataset.col) ? c : null; cols.forEach((x) => x.classList.toggle("here", x === over)); const r = kan.getBoundingClientRect(); if (e.clientX < r.left + 60) kan.scrollLeft -= 14; else if (e.clientX > r.right - 60) kan.scrollLeft += 14;
+  });
+  const end = (e) => { if (!card) return; const a = card, k = over?.dataset.col; card = over = null; if (!ghost) return; ghost.remove(); ghost = null; a.classList.remove("gone"); kan.classList.remove("moving"); cols.forEach((c) => c.classList.remove("shut", "here")); addEventListener("click", (x) => { x.preventDefault(); x.stopPropagation(); }, { capture: true, once: true }); setTimeout(() => dispatchEvent(new Event("click", { cancelable: true }))); if (k && e.type === "pointerup") move(a, k); };
+  addEventListener("pointerup", end); addEventListener("pointercancel", end); kan.addEventListener("dragstart", (e) => e.preventDefault());
+}

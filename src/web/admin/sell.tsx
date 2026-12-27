@@ -4,7 +4,7 @@ import { can } from "../../core/permissions.ts";
 import { UserError, asUuid, notFound, oneOf, parseMoney, parsePhone, str, amount, decimals } from "../../core/util.ts";
 import { balances, profitAndLoss } from "../../modules/accounting.ts";
 import { advance, markPaid, NEXT, findCode, sellNow, settle, statusName, today, type Status } from "../../modules/orders.ts";
-import { cash, db, done, fmtDate, fmtWhen, form, imageUrl, need, pick, whatsapp, type Env } from "../http.tsx";
+import { cash, db, done, fmtDate, fmtWhen, form, imageUrl, need, pick, whatsapp, type C, type Env } from "../http.tsx";
 import { Empty, F, Field, Num, Panel, Pics, Qr, Fall, Where, icons, moneyParts, Status_, Tabs } from "./view.tsx";
 import { fullStoreUrl, storeUrl } from "../../core/address.ts";
 
@@ -65,6 +65,31 @@ sell.get("/", need("home"), async (c) => {
 });
 
 // ── orders ──
+/** Where an order can stand on the board. The last column takes everything that did not end in a sale. */
+const BOARD = [["new", "جديدة", "New"], ["confirmed", "بنجهّزها", "Preparing"], ["shipped", "مع التوصيل", "With courier"], ["delivered", "وصلت", "Delivered"], ["off", "ما تمّت", "Did not happen"]] as const, WAY: Status[] = ["new", "confirmed", "shipped", "delivered"];
+/** The step a drop means. A card may jump forward over a column, never back. */
+export function stepFor(from: Status, column: string): Status | null {
+  if (column === "off") return from === "shipped" ? "refused" : from === "delivered" ? "returned" : from === "new" || from === "confirmed" ? "cancelled" : null;
+  const a = WAY.indexOf(from), b = WAY.indexOf(column as Status); return a >= 0 && b > a ? WAY[b] : null;
+}
+sell.get("/orders/board", need("orders"), async (c) => {
+  const { t, lang } = c.var, q = (c.req.query("q") ?? "").trim().slice(0, 60), back = can(c.get("session").role!, "refund");
+  const r = await db(c, async (d) => ({
+    sums: await d.all("select case when status in ('cancelled','refused','returned') then 'off' else status end k, count(*)::int n, sum(total)::bigint v from orders where channel <> 'pos' and (status in ('new','confirmed','shipped') or updated_at > now() - interval '14 days') group by 1"),
+    list: await d.all(`select * from (select o.*, (select string_agg(i.name || case when i.qty > 1 then ' × ' || i.qty else '' end, '، ') from order_items i where i.order_id = o.id) items, array(select distinct p.image from order_items i join variants v on v.id = i.variant_id join products p on p.id = v.product_id where i.order_id = o.id limit 3) pics,
+        (select count(*) from orders x where x.customer_id = o.customer_id and x.status = 'refused' and x.id <> o.id)::int refused, extract(epoch from now() - o.updated_at)::int / 3600 hours, row_number() over (partition by case when o.status in ('cancelled','refused','returned') then 'off' else o.status end order by case when o.status in ('new','confirmed','shipped') then o.created_at end, o.updated_at desc) k
+       from orders o where o.channel <> 'pos' and (o.status in ('new','confirmed','shipped') or o.updated_at > now() - interval '14 days') and ($1 = '' or o.number::text = $1 or o.name ilike $2 or o.phone like $2)) o where k <= 60 order by k`, [q, `%${q.replace(/[%_\\]/g, "\\$&").replace(/^0(?=7|5)/, "")}%`]),
+  }));
+  const shopName = c.get("session").tenantName, col = (o: any) => (WAY.includes(o.status) ? o.status : "off"), NEXTWORD: Partial<Record<Status, [string, string]>> = { new: ["أكّد", "Confirm"], confirmed: ["سلّمته للمندوب", "Gave to courier"], shipped: ["وصل", "Delivered"] };
+  return c.html(<Panel c={c} title={t("الطلبات", "Orders")} on="orders" wide actions={<><Views c={c} on="board" /><form class="find"><input type="search" name="q" value={q} placeholder={t("رقم الطلب أو الاسم أو الهاتف", "Order number, name or phone")} aria-label={t("ابحث", "Search")} /></form>{back && <a class="btn ghost" href="/app/orders/settle">{t("تسوية التوصيل", "Courier cash")}</a>}</>}>
+    <F c={c} action="/app/orders" id="move"><input type="hidden" name="to" /><input type="hidden" name="back" value="board" /></F>
+    <div class="kan" data-board data-back={back ? "" : undefined}>{BOARD.map(([k, a, e]) => { const l = r.list.filter((o) => col(o) === k), s = r.sums.find((x) => x.k === k); return <section data-col={k} aria-label={t(a, e)}><header><h2>{t(a, e)}</h2><b data-n>{s?.n ?? 0}</b><span data-v={Number(s?.v ?? 0)}>{cash(c, Number(s?.v ?? 0))}</span>{(k === "delivered" || k === "off") && <small>{t("آخر 14 يوم", "Last 14 days")}</small>}</header><div class="cards">{l.map((o) => { const say = MESSAGE[o.status as Status], wa = say && o.phone ? whatsapp(o.phone, c.get("session").country, say(o, shopName, cash(c, o.total), fullStoreUrl(c.get("session").slug, `/order/${o.token}`))) : "", next = NEXTWORD[o.status as Status], late = (o.status === "new" && o.hours >= 12) || (o.status === "confirmed" && o.hours >= 48) || (o.status === "shipped" && o.hours >= 120); return <article data-id={o.id} data-from={o.status} data-total={o.total} tabindex={-1} class={late ? "late" : ""}>
+        <a href={`/app/orders/${o.id}`} draggable="false"><span class="no">{o.number}</span><strong>{o.name || t("بدون اسم", "No name")}</strong><b>{cash(c, o.total)}</b></a><div class="what"><Pics l={o.pics} /><small>{o.items}</small></div>
+        <p class="tags"><span>{o.city}</span><span class={late ? "hot" : ""}>{fmtWhen(o.status === "new" ? o.created_at : o.updated_at, lang)}</span>{o.refused > 0 && <span class="hot">{t(`رفض ${o.refused} قبل`, `Refused ${o.refused} before`)}</span>}{o.payment === "card" && <span class={o.paid_at ? "ok" : "hot"}>{o.paid_at ? t("مدفوع", "Paid") : t("بيستنى الدفع", "Waiting for payment")}</span>}{o.payment === "transfer" && <span class={o.paid_at ? "ok" : "hot"}>{o.paid_at ? t("وصل التحويل", "Transfer arrived") : t("بيستنى التحويل", "Waiting for transfer")}</span>}{k === "off" && <span>{t(...statusName[o.status as Status])}</span>}</p>
+        {k !== "off" && <div class="do">{next && <button type="button" data-next={WAY[WAY.indexOf(o.status) + 1]}>{t(...next)}</button>}{wa && <a href={wa} target="_blank" rel="noopener">{t("واتساب", "WhatsApp")}</a>}</div>}</article>; })}</div><p class="none">{k === "new" ? t("ما في طلبات جديدة.", "No new orders.") : k === "off" ? t("اسحب هون الطلب اللي انلغى أو رجع.", "Drag a cancelled or returned order here.") : t("اسحب الطلب لهون.", "Drag an order here.")}</p></section>; })}</div>
+    <dialog id="sure" data-cancelled={t("نلغي الطلب؟ الكمية المحجوزة بترجع متاحة.", "Cancel this order? Its reserved pieces become available again.")} data-refused={t("الزبون رفض الاستلام؟ البضاعة بترجع للمخزون وما بينزل بيع.", "The buyer refused it? The goods return to stock and no sale is recorded.")} data-returned={t("نسجّل مرتجع؟ المبلغ بيرجع للزبون والبضاعة للمخزون.", "Record a return? The money goes back and the goods return to stock.")}><p></p><form method="dialog"><button class="btn danger" value="yes">{t("نعم", "Yes")}</button><button class="btn ghost" value="no">{t("لا، اتركه", "No, leave it")}</button></form></dialog><p class="note2" role="status" hidden></p></Panel>);
+});
+const Views = ({ c, on }: { c: C; on: "board" | "list" }) => <nav class="views" aria-label={c.var.t("طريقة العرض", "View")}><a href="/app/orders/board" aria-current={on === "board" ? "page" : undefined}>{c.var.t("لوحة", "Board")}</a><a href="/app/orders" aria-current={on === "list" ? "page" : undefined}>{c.var.t("قائمة", "List")}</a></nav>;
 sell.get("/orders", need("orders"), async (c) => {
   const { t } = c.var, s = c.req.query("s") ?? "", q = (c.req.query("q") ?? "").trim().slice(0, 60), page = Math.min(9999, Math.max(1, Math.trunc(Number(c.req.query("page"))) || 1));
   const r = await db(c, async (d) => ({
@@ -74,7 +99,7 @@ sell.get("/orders", need("orders"), async (c) => {
        from orders o where ($1 = '' or o.status = $1) and ($2 = '' or o.number::text = $2 or o.name ilike $3 or o.phone like $3) order by o.created_at desc limit 51 offset $4`, [s, q, `%${q.replace(/[%_\\]/g, "\\$&").replace(/^0(?=7|5)/, "")}%`, (page - 1) * 50]),
   }));
   const tabs = ([["", t("الكل", "All")], ["new", t("جديدة", "New")], ["confirmed", t("مؤكدة", "Confirmed")], ["shipped", t("مع التوصيل", "With courier")], ["delivered", t("تسلّمت", "Delivered")], ["refused", t("مرفوضة", "Refused")]] as const).map(([k, l]) => [k ? `/app/orders?s=${k}` : "/app/orders", l, k && k !== "delivered" ? r.counts[k] : 0] as [string, string, number]);
-  return c.html(<Panel c={c} title={t("الطلبات", "Orders")} on="orders" actions={<><a class="btn ghost" href="/app/quotes">{t("عروض الأسعار", "Quotes")}</a>{can(c.get("session").role!, "refund") && <a class="btn ghost" href="/app/orders/settle">{t("تسوية التوصيل", "Courier cash")}</a>}</>}>
+  return c.html(<Panel c={c} title={t("الطلبات", "Orders")} on="orders" actions={<><Views c={c} on="list" /><a class="btn ghost" href="/app/quotes">{t("عروض الأسعار", "Quotes")}</a>{can(c.get("session").role!, "refund") && <a class="btn ghost" href="/app/orders/settle">{t("تسوية التوصيل", "Courier cash")}</a>}</>}>
     <Tabs items={tabs} on={s ? `/app/orders?s=${s}` : "/app/orders"} /><form class="find"><input type="search" name="q" value={q} placeholder={t("رقم الطلب أو الاسم أو الهاتف", "Order number, name or phone")} aria-label={t("ابحث", "Search")} /></form>
     {r.list.length ? <div class="rows">{r.list.slice(0, 50).map((o) => <a class="row" href={`/app/orders/${o.id}`}><b class="no">{o.number}</b><Pics l={o.pics} /><div class="grow"><strong>{o.name || t("بيع مباشر", "Counter sale")}</strong><small>{o.items}</small></div>{o.refused > 0 && <span class="pill warn">{t(`رفض ${o.refused} قبل`, `Refused ${o.refused} before`)}</span>}{o.payment === "card" && o.status === "new" && <span class={`pill ${o.paid_at ? "s-delivered" : "warn"}`}>{o.paid_at ? t("مدفوع بالبطاقة", "Paid by card") : t("بيستنى الدفع", "Waiting for payment")}</span>}<Status_ c={c} s={o.status} /><span class="when">{fmtWhen(o.created_at, c.var.lang)}</span><Num c={c} v={o.total} /></a>)}</div>
       : <Empty title={t("ما في طلبات هون", "No orders here")} text={t("طلبات المتجر وصفحات البيع والبيع المباشر بتظهر هون.", "Orders from your shop, sales pages and counter appear here.")} href="/app/funnels" cta={t("اعمل صفحة بيع", "Make a sales page")} />}
@@ -127,7 +152,12 @@ sell.get("/orders/:id", need("orders"), async (c) => {
 sell.post("/orders/:id/to", need("orders"), async (c) => {
   const f = await form(c), id = asUuid(c.req.param("id")), to = oneOf(f.to, Object.keys(NEXT) as Status[]);
   if (to === "returned" && !can(c.get("session").role!, "refund")) throw new UserError("المرتجع بيسجّله المدير أو المحاسب.", "Returns are recorded by a manager or accountant.", 403);
-  await db(c, async (d) => { await advance(d, id, to); await audit(d, "order_status", id, { to }); }); await after(c.get("session").tenantId!, id, to);
+  await db(c, async (d) => {
+    // A card dropped two columns ahead passes through the column between, so stock and books stay right.
+    const now = f.back === "board" ? ((await d.one("select status from orders where id = $1", [id]))?.status as Status | undefined) : undefined, a = now ? WAY.indexOf(now) : -1, b = WAY.indexOf(to);
+    for (const step of a >= 0 && b > a ? WAY.slice(a + 1, b + 1) : [to]) { await advance(d, id, step); await audit(d, "order_status", id, { to: step }); }
+  }); await after(c.get("session").tenantId!, id, to);
+  if (f.back === "board") return c.json({ ok: true, to });
   return done(c, f.back === "home" ? "/app" : `/app/orders/${id}`, c.var.t(`تم: ${statusName[to][0]}`, `Done: ${statusName[to][1]}`));
 });
 sell.post("/orders/:id/paid", need("refund"), async (c) => {

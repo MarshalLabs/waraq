@@ -55,5 +55,5 @@ export function salesParts(f: any): Section[] {
   const [pa, pd] = (f.promise_ar ?? "").split("|"), [ea, ed] = (f.promise_en ?? "").split("|"), vow = pa?.trim() ? [with_("promise", { title_ar: pa.trim(), text_ar: (pd ?? "").trim(), title_en: (ea ?? "").trim(), text_en: (ed ?? "").trim() })] : [], story = (f.body_ar ?? "").trim() ? [with_("words", { title_ar: "", title_en: "", text_ar: f.body_ar, text_en: f.body_en ?? "" })] : [];
   if (f.layout === "box" || f.layout === "direct") return [offer("side"), ...benefits, ...stack, ...story, with_("steps"), ...vow, ...doubts, with_("bar")];
   if (f.layout === "story") return [offer("center"), ...story, ...benefits, ...vow, ...stack, with_("order"), ...doubts, with_("bar")];
-  return [offer("center"), with_("badges"), ...story, ...benefits, ...stack, with_("steps"), with_("order"), ...vow, ...doubts, with_("bar")];
+  return [offer("center"), ...story, ...benefits, ...stack, with_("steps"), with_("order"), ...vow, ...doubts, with_("bar")];
 }

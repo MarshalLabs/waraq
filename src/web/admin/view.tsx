@@ -15,7 +15,7 @@ export const icons = {
 };
 type Nav = [href: string, key: keyof typeof icons, ar: string, en: string, perm: Permission, group?: [string, string]];
 const NAV: Nav[] = [
-  ["/app", "home", "الرئيسية", "Home", "home"], ["/app/orders", "orders", "الطلبات", "Orders", "orders"], ["/app/pos", "pos", "بيع مباشر", "Sell now", "pos"],
+  ["/app", "home", "الرئيسية", "Home", "home"], ["/app/orders/board", "orders", "الطلبات", "Orders", "orders"], ["/app/pos", "pos", "بيع مباشر", "Sell now", "pos"],
   ["/app/products", "products", "المنتجات", "Products", "products", ["البضاعة", "Goods"]], ["/app/stock", "stock", "المخزون", "Stock", "stock"], ["/app/purchases", "purchases", "المشتريات", "Buying", "purchases"],
   ["/app/customers", "customers", "الزبائن", "Customers", "customers", ["الناس والمتجر", "People and shop"]], ["/app/store", "store", "متجري", "My shop", "store"], ["/app/funnels", "funnels", "صفحات البيع", "Sales pages", "funnels"],
   ["/app/money", "money", "الفلوس", "Money", "finance", ["المكتب", "Office"]], ["/app/settings", "settings", "الإعدادات", "Settings", "settings"],
