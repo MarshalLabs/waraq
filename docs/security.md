@@ -15,6 +15,7 @@ No system is unhackable, and this document does not say so. It says what is prot
 | Changing a price in the browser | The server reads every price from the database | `shop.test.ts` |
 | Buying more than exists, using a code twice, double clicks | Row locks and constraints | `money.test.ts`, `shop.test.ts` |
 | Using another buyer's credit by typing their phone | An order page opens only what that order earned. The full balance needs a team member | `credit.test.ts` |
+| Code through the design studio | Elements and look values come from fixed lists. Expert CSS cannot load from outside, escape or close its block, and the browser policy blocks outside files anyway | `studio.test.ts` |
 | Harmful picture | Only JPG, PNG, WebP. The picture is drawn again from its pixels, so hidden data and location are removed | `isolation.test.ts` |
 | An employee going too far | Five roles, checked on every request. Removing someone works at once. Activity log cannot be edited | `login.test.ts` |
 | A shop page attacking the panel | In production, shops live on another domain and never receive the panel's cookie | browser test |

@@ -2,7 +2,7 @@
 
 These pictures are for the sample shops only. A real shop uses its own photos.
 
-- **Made for Kolshi** in Blender: the perfume bottles (`oud`), book covers and shelf (`waraq`), coffee bags (`bunn`), and the furniture room (`rukn`) with some pieces from the models below. All shop, book and perfume names are invented.
+- **Made for Kolshi** in Blender: the perfume bottles (`oud`), book covers and shelf (`waraq`), coffee bags (`bunn`), and the chocolate (`hala`), skin care bottles (`subh`), speakers and headphones (`jihaz`), and the furniture room (`rukn`) with some pieces from the models below. All shop, book and perfume names are invented.
 - **Amazon Berkeley Objects (ABO)**, photos and 3D models, © Amazon.com, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), [amazon-berkeley-objects.s3.amazonaws.com](https://amazon-berkeley-objects.s3.amazonaws.com/index.html). Backgrounds were removed, colours and sizes changed, and invented names given. Amazon and its brands have nothing to do with Kolshi.
 - **Khronos sample models**: the plant in the room, CC BY 4.0 / CC0 as stated beside each model in [glTF-Sample-Assets](https://github.com/KhronosGroup/glTF-Sample-Assets).
 
@@ -131,3 +131,23 @@ Before using these pictures in paid advertising, replace the ones that show a re
 | `khudra/saffron.webp` | 71kSERxQseL | Amazon Brand – Vedaka 100% Pure Kashmiri Saffron Threads, 5g |
 | `khudra/tea.webp` | 91+RjfizZ7L | Vedaka Darjeeling Tea - 500gms |
 | `khudra/coriander.webp` | 91+FoYKGJ7L | Amazon Brand - Vedaka Fenugreek (Methi), 200g |
+| `zayy/green.webp` | 91DejhKIpQL | Amazon Brand - Eden & Ivy Women's Handbag (Green) |
+| `zayy/redbag.webp` | 91i5cULXC5L | Amazon Brand - Eden & Ivy Aw-19 Women's Sling bag (Orange Red) |
+| `zayy/round.webp` | 91l4Paj8vrL | title not given in the dataset |
+| `zayy/bucket.webp` | 91thp6MIhxL | Flavia Women's Handbag (Black) |
+| `zayy/mustard.webp` | 81QijuW8-3L | Flavia Women's Handbag (Yellow) |
+| `zayy/knot.webp` | 91ouGjjDcpL | Amazon Brand: The Drop Avalon Shopper |
+| `zayy/stripe.webp` | 718ml5CP5EL | title not given in the dataset |
+| `zayy/velvet.webp` | 81STYwJtmVL | title not given in the dataset |
+| `zayy/fuchsia.webp` | 71kQdk-ss1L | Amazon Brand - The Fix Women's Lizzie Block Heel Ruffled Sandal Heeled, Bubble Gum Pink Suede, 8.5 B US |
+| `zayy/rust.webp` | 81iKKvl94AL | Amazon Brand - find. Simple Chelsea Boots, Brown), US 6.5 |
+| `zayy/night.webp` | 71fw5GTUuZL | title not given in the dataset |
+| `zayy/teal.webp` | 81vRIJZnazL | title not given in the dataset |
+| `zayy/nude.webp` | 71k5iUPFZkL | title not given in the dataset |
+| `zayy/blue.webp` | 81-uKSSKY5L | title not given in the dataset |
+| `zayy/white.webp` | 71MK3xWAArL | Amazon Brand - The Fix Women's Giana Open Toe Bootie with Pearl Buckle, bright white leather, 9.5 B US |
+| `zayy/glred.webp` | 51XEAvyVP-L | title not given in the dataset |
+| `zayy/glblack.webp` | 519xqXRJ3DL | title not given in the dataset |
+| `zayy/glbrown.webp` | 51f23iGYQaL | title not given in the dataset |
+| `zayy/rose.webp` | 71uKSnORV4L | Amazon Essentials Dress Watch AE/5000RSBH |
+| `zayy/field.webp` | 81cOC3pdfXL | Amazon Essentials Men's Easy to Read Silver-Tone and Green Nylon Strap Watch, AE/1001WTGN |

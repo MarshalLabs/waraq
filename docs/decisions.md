@@ -36,8 +36,14 @@ Card payments need a contract with a payment company, so they are there but off 
 ## 5. Mowfir gives ideas, not code
 Mowfir (`MarshalLabs/mowfir-saas`) was read on 27 Dec 2026. It covers more modules (staff shifts, payroll, restaurants, supplier ratings), but it stores money as decimal numbers, accepts sale totals from the browser, and keeps its server in one file of 11,276 lines. Fixing those means rewriting its core. We took credit for returning buyers and the setup by type of business. Later the same night: quotes for wholesale, barcode labels and the counter without internet.
 
-## 6. Eight templates instead of twelve
-The first 12 shared one layout in 12 colours, and it showed. Eight that work differently are worth more than twelve that look alike.
+## 6. Every template works in its own way
+The first 12 shared one layout in 12 colours, and it showed. They became eight that work differently, and later twelve: a look built from three sliding rows (`zayy`), a box filled piece by piece (`hala`), a routine from morning to night (`subh`) and two devices face to face (`jihaz`). A new template needs a new way of selling, not a new colour.
 
 ## 7. Selling without tricks
 A sales page can stack an offer, compare, answer doubts and give a promise. It shows "left in stock" only from real stock and an end date only if the owner set one, and the price really changes on that date. No invented reviews, visitor numbers or restarting timers.
+
+## 8. A studio with elements, not a blank canvas
+Owners asked to "do what ever they want". A free canvas breaks on phones and takes a designer. The studio has 29 ready elements to drag, words typed on the page itself, five colours, 22 fonts, corners, sizes and spacing for the whole shop or one part. Text colours are corrected by the server so they stay readable. Experts can add CSS. Changes are a draft until published, each step can be undone, and the last 20 versions come back.
+
+## 9. Orders are a board first
+The board shows where each order is now. Dropping a card far ahead walks through every step in between, so stock, invoice and courier cash are never skipped. Cancelling, refusing and returning ask first. Every card also has buttons, because dragging is hard on a phone and impossible with a keyboard. The list is still there for searching.

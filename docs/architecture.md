@@ -34,7 +34,7 @@ There is no syncing between shop, ERP and CRM because they are the same rows. On
 
 There are 8, and each is one idea about how that trade sells, not a colour set: perfume chosen by mood, furniture shown at true scale, books on a shelf with a first page to read, coffee chosen by taste, jewellery that hangs, groceries filled without leaving the page, wholesale by code and quantity, and one shoe per screen. Each has a file in `src/themes/skins/` and a style file `public/t-*.css`; the shared parts (prices, buying form, menu, search) are in `src/themes/kit.tsx`, so a fix there reaches all of them.
 
-What an owner edits is data: a page is a list of sections, checked against a fixed list of types. It cannot hold code, so a shop account can never put a script on a page. A new template takes real design work, a day or more. The tests check that every template has all its pages, both languages and readable contrast.
+What an owner edits is data: a page is a list of sections, checked against a fixed list of types. Colours, fonts and shapes are a second small set of checked values (`src/themes/look.ts`), kept once for each template. It cannot hold code, so a shop account can never put a script on a page. A new template takes real design work, a day or more. The tests check that every template has all its pages, both languages and readable contrast.
 
 ## Things that leave the system
 
