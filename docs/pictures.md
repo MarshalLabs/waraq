@@ -12,7 +12,7 @@ The licences cover the photographs, not the brands or objects in them. Before us
 
 | File | By | Original | Licence |
 |---|---|---|---|
-| `photos/leather` | cottonbro studio | [Rolling a leather hide](https://www.pexels.com/photo/6653229/) | [Pexels](https://www.pexels.com/license/) |
+| `photos/florist` | Amina Filkins | [Arranging flowers in a flower shop](https://www.pexels.com/photo/5409707/) | [Pexels](https://www.pexels.com/license/) |
 | `photos/shoe` | Kampus Production | [Taking a photo of a pair of shoes](https://www.pexels.com/photo/7857494/) | [Pexels](https://www.pexels.com/license/) |
 | `photos/parcels` | Kampus Production | [A parcel ready to go](https://www.pexels.com/photo/7857534/) | [Pexels](https://www.pexels.com/license/) |
 | `photos/van` | Pavel Danilyuk | [A deliveryman arranging packages](https://www.pexels.com/photo/6407525/) | [Pexels](https://www.pexels.com/license/) |
