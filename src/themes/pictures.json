@@ -1,31 +1,31 @@
 {
 "bunn/c1": [
-729,
-813
+1024,
+683
 ],
 "bunn/c2": [
-732,
-813
+1024,
+768
 ],
 "bunn/c3": [
-726,
-813
+1024,
+682
 ],
 "bunn/c4": [
-727,
-813
+1024,
+768
 ],
 "bunn/c5": [
-728,
-813
+1024,
+709
 ],
 "bunn/c6": [
-732,
-813
+680,
+694
 ],
 "bunn/hero": [
-2000,
-1250
+1024,
+683
 ],
 "dahab/amber": [
 701,
@@ -63,12 +63,12 @@
 711,
 1000
 ],
-"dahab/locket": [
-528,
-1000
-],
 "dahab/locket-2": [
 456,
+1000
+],
+"dahab/locket": [
+528,
 1000
 ],
 "dahab/pearls": [
@@ -79,53 +79,53 @@
 1000,
 632
 ],
+"hala/baklava": [
+600,
+600
+],
 "hala/box": [
-1012,
-1012
+768,
+768
 ],
 "hala/caramel": [
-415,
-415
+560,
+560
+],
+"hala/coconut": [
+560,
+560
 ],
 "hala/dark": [
-415,
-415
+560,
+560
 ],
 "hala/date": [
-415,
-415
+560,
+560
 ],
 "hala/hazel": [
-415,
-415
-],
-"hala/lokum": [
-415,
-415
-],
-"hala/maamoul": [
-415,
-415
+650,
+650
 ],
 "hala/milk": [
-415,
-415
+560,
+560
 ],
 "hala/pistachio": [
-415,
-415
+560,
+560
 ],
 "hala/ruby": [
-415,
-415
+560,
+560
 ],
 "hala/truffle": [
-415,
-415
+560,
+560
 ],
-"haraka/blue": [
-1200,
-542
+"hala/white": [
+708,
+708
 ],
 "haraka/blue-2": [
 1200,
@@ -147,9 +147,9 @@
 1200,
 425
 ],
-"haraka/denim": [
+"haraka/blue": [
 1200,
-705
+542
 ],
 "haraka/denim-2": [
 1200,
@@ -167,9 +167,9 @@
 895,
 1200
 ],
-"haraka/green": [
+"haraka/denim": [
 1200,
-630
+705
 ],
 "haraka/green-2": [
 1200,
@@ -183,9 +183,9 @@
 1200,
 609
 ],
-"haraka/olive": [
+"haraka/green": [
 1200,
-665
+630
 ],
 "haraka/olive-2": [
 1200,
@@ -199,9 +199,9 @@
 981,
 1200
 ],
-"haraka/orange": [
+"haraka/olive": [
 1200,
-574
+665
 ],
 "haraka/orange-2": [
 1200,
@@ -223,9 +223,9 @@
 1200,
 1188
 ],
-"haraka/red": [
+"haraka/orange": [
 1200,
-716
+574
 ],
 "haraka/red-2": [
 1200,
@@ -243,9 +243,9 @@
 1200,
 531
 ],
-"haraka/volt": [
+"haraka/red": [
 1200,
-760
+716
 ],
 "haraka/volt-2": [
 1200,
@@ -263,9 +263,9 @@
 1200,
 556
 ],
-"haraka/white": [
+"haraka/volt": [
 1200,
-618
+760
 ],
 "haraka/white-2": [
 1200,
@@ -287,37 +287,41 @@
 1200,
 1189
 ],
+"haraka/white": [
+1200,
+618
+],
 "jihaz/ball": [
-610,
-458
+1000,
+594
 ],
-"jihaz/bar": [
-692,
-313
+"jihaz/bank": [
+917,
+983
 ],
-"jihaz/brick": [
-422,
-640
+"jihaz/buds": [
+1000,
+757
 ],
 "jihaz/can": [
-441,
-537
+1000,
+971
 ],
 "jihaz/light": [
-608,
-547
-],
-"jihaz/mini": [
-424,
-511
+811,
+1000
 ],
 "jihaz/over": [
-647,
-587
+757,
+1000
 ],
-"jihaz/slim": [
-342,
-569
+"jihaz/pad": [
+1000,
+703
+],
+"jihaz/radio": [
+1000,
+687
 ],
 "jumla/blueglove": [
 800,
@@ -480,260 +484,148 @@
 686
 ],
 "oud/anbar": [
-2000,
-1130
-],
-"oud/anbar-cut": [
-679,
-1116
-],
-"oud/anbar-tall": [
-1000,
-1400
+768,
+960
 ],
 "oud/nada": [
-2000,
-1130
-],
-"oud/nada-cut": [
-648,
-1200
-],
-"oud/nada-tall": [
 1000,
-1400
+750
 ],
 "oud/oud": [
-2000,
-1130
-],
-"oud/oud-cut": [
-674,
-1198
-],
-"oud/oud-tall": [
-1000,
-1400
+850,
+1024
 ],
 "oud/ward": [
-2000,
-1130
+1024,
+681
 ],
-"oud/ward-cut": [
-735,
-1048
-],
-"oud/ward-tall": [
-1000,
-1400
+"rukn/arc-room": [
+1200,
+1200
 ],
 "rukn/arc": [
-468,
-527
+673,
+1000
 ],
-"rukn/black": [
-619,
-503
-],
-"rukn/cone": [
-527,
-552
+"rukn/cream-room": [
+1200,
+1200
 ],
 "rukn/cream": [
-633,
-518
+991,
+1000
 ],
-"rukn/facet": [
-486,
-570
+"rukn/globe-room": [
+1200,
+1200
 ],
 "rukn/globe": [
-223,
-552
+316,
+1000
 ],
-"rukn/green2": [
-686,
-360
+"rukn/leaf-room": [
+1200,
+1200
 ],
 "rukn/leaf": [
-617,
-200
+1000,
+401
+],
+"rukn/mirror-room": [
+1200,
+1200
 ],
 "rukn/mirror": [
-600,
-530
+870,
+1000
+],
+"rukn/nest-room": [
+1200,
+1200
 ],
 "rukn/nest": [
-450,
-425
-],
-"rukn/otto": [
-677,
-335
-],
-"rukn/planter": [
-514,
-611
+909,
+1000
 ],
 "rukn/room": [
 2000,
-1125
+1075
+],
+"rukn/round-room": [
+1200,
+1200
 ],
 "rukn/round": [
-534,
-478
+1000,
+951
 ],
-"rukn/rug": [
-686,
-116
+"rukn/shell-room": [
+1200,
+1200
 ],
 "rukn/shell": [
-604,
-591
+841,
+1000
+],
+"rukn/sofa-room": [
+1200,
+1200
 ],
 "rukn/sofa": [
-677,
-315
+1000,
+534
 ],
-"rukn/spin-00": [
-640,
-640
+"rukn/swivel-2": [
+827,
+1000
 ],
-"rukn/spin-01": [
-640,
-640
-],
-"rukn/spin-02": [
-640,
-640
-],
-"rukn/spin-03": [
-640,
-640
-],
-"rukn/spin-04": [
-640,
-640
-],
-"rukn/spin-05": [
-640,
-640
-],
-"rukn/spin-06": [
-640,
-640
-],
-"rukn/spin-07": [
-640,
-640
-],
-"rukn/spin-08": [
-640,
-640
-],
-"rukn/spin-09": [
-640,
-640
-],
-"rukn/spin-10": [
-640,
-640
-],
-"rukn/spin-11": [
-640,
-640
-],
-"rukn/spin-12": [
-640,
-640
-],
-"rukn/spin-13": [
-640,
-640
-],
-"rukn/spin-14": [
-640,
-640
-],
-"rukn/spin-15": [
-640,
-640
-],
-"rukn/spin-16": [
-640,
-640
-],
-"rukn/spin-17": [
-640,
-640
-],
-"rukn/spin-18": [
-640,
-640
-],
-"rukn/spin-19": [
-640,
-640
-],
-"rukn/spin-20": [
-640,
-640
-],
-"rukn/spin-21": [
-640,
-640
-],
-"rukn/spin-22": [
-640,
-640
-],
-"rukn/spin-23": [
-640,
-640
+"rukn/swivel-room": [
+1200,
+1200
 ],
 "rukn/swivel": [
-595,
-613
+778,
+1000
+],
+"rukn/vase-room": [
+1200,
+1200
 ],
 "rukn/vase": [
-490,
-581
+673,
+1000
 ],
-"rukn/wing": [
-599,
-516
+"subh/basket": [
+1024,
+768
 ],
-"subh/cream": [
-582,
-375
-],
-"subh/lip": [
-208,
-389
-],
-"subh/night": [
-582,
-378
-],
-"subh/oil": [
-388,
-635
-],
-"subh/serum": [
-388,
-635
-],
-"subh/sun": [
-434,
-642
-],
-"subh/toner": [
-352,
+"subh/carrot": [
+790,
 663
 ],
-"subh/wash": [
-430,
-681
+"subh/charcoal": [
+1024,
+768
+],
+"subh/four": [
+1024,
+685
+],
+"subh/honey": [
+1024,
+769
+],
+"subh/laurel": [
+1024,
+685
+],
+"subh/olive": [
+1024,
+744
+],
+"subh/orange": [
+1024,
+683
 ],
 "waraq/b1": [
 600,
@@ -768,8 +660,8 @@
 900
 ],
 "waraq/hero": [
-2000,
-1041
+1024,
+683
 ],
 "zayy/blue": [
 908,

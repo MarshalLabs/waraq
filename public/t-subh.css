@@ -16,3 +16,8 @@
 @media(max-width:899px){.ask{grid-template-columns:1fr;gap:8px}.ask h1{grid-row:auto}.mast{min-height:62px;justify-content:space-between}.mast>nav,.mast .tools>.lang{display:none}.ask span{padding:0 20px;min-height:46px}.day ol{overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:calc(var(--pad)*-1);padding-inline:var(--pad);scroll-padding:var(--pad);scrollbar-width:none}.day li{flex:0 0 44vw;scroll-snap-align:start}.up{height:58vw}.day::before{top:4%;width:140px}.day small{min-height:3.4em}.whole .btn{width:100%}.bottles .pane{height:52vw}.one{grid-template-columns:1fr}.one .pane{min-height:100vw}.tale,.faq,.foot{grid-template-columns:1fr}.foot .brand{grid-row:auto}}
 .up,.bottles .pane,.one .pane{grid-template-rows:minmax(0,1fr)}.bottles .pane{height:300px}.bottles .pane img{height:100%;max-height:236px}
 @media(max-width:899px){.bottles .pane img{max-height:40vw}.one .pane{height:100vw}.up img{max-height:100%}}
+
+/* Photographs stand as prints on the same line. */
+.up.flat{height:auto;aspect-ratio:4/5;overflow:clip}.up.flat img{width:100%;height:100%;object-fit:cover;object-position:center}.day li a:hover .flat img{translate:none;scale:1.04}.bottles .pane.flat{height:auto;aspect-ratio:4/3;padding:0;background:none;overflow:clip}.bottles .pane.flat img{width:100%;height:100%;max-height:none;object-fit:cover}.bottles a:hover .flat img{translate:none;scale:1.03}.one .pane.flat{padding:0;background:none}.one .pane.flat img{width:100%;height:100%;max-height:none;object-fit:cover}
+/* Two plain halves of a day: paper in the morning, ink at night. */
+.am{background:var(--bg)}.pm{background:var(--dark);padding-top:clamp(34px,4vw,60px)}.day::before{content:none}

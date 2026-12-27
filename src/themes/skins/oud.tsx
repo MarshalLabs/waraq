@@ -8,6 +8,7 @@ const air = (x: Ctx, p: Row) => { const c = p.tint ?? WARM; return vars(x, { tin
 /** A wide and a tall photograph when the owner has them. Otherwise the product stands in light of its own colour. */
 const Scene = ({ x, p, now, tall }: { x: Ctx; p: Row; now?: boolean; tall?: boolean }) => {
   const [w, t] = p.gallery ?? [];
+  if (!w && !p.cut && p.image) return <div class="shot"><Img x={x} src={p.image} sizes="60vw" now={now} alt={nameOf(x, p)} /></div>;
   if (!w) return <div class="glow"><Img x={x} src={p.image} sizes="60vw" now={now} alt={nameOf(x, p)} /></div>;
   return <picture class="scene">{t && <source media={tall ? "(min-width:1px)" : "(max-aspect-ratio:4/5)"} srcset={imageUrl(t, x.base)} />}<img src={imageUrl(w, x.base)} alt={nameOf(x, p)} loading={now ? "eager" : "lazy"} decoding="async" {...(now ? { fetchpriority: "high" } : {})} /></picture>;
 };
@@ -15,7 +16,7 @@ const NOTES: [string, string, string, string][] = [["top", "أول ما ترشّ
 
 const Chapter = ({ x, p, vs, i, first }: { x: Ctx; p: Row; vs: Row[]; i: number; first: boolean }) => {
   const H = first ? "h1" : "h2", s = vs.find((v) => /عيّ?نة|sample/i.test(v.title)), big = vs[0] ?? p, last = spec(x, p, "lasts");
-  return <section class={`chapter ${air(x, p)}`} id={`c${i}`}><Scene x={x} p={p} now={i === 0} />
+  return <section class={`chapter ${air(x, p)}${!p.cut && !p.gallery?.length ? " split" : ""}`} id={`c${i}`}><Scene x={x} p={p} now={i === 0} />
     <div class="name"><p>{spec(x, p, "mood")}</p><H><a href={to(x, p)}>{nameOf(x, p)}</a></H></div>
     <div class="about"><p>{NOTES.map(([k]) => spec(x, p, k)).filter(Boolean).slice(0, 2).join(x.t("، ", ", "))}</p>{last && <p>{x.t("بيدوم", "Lasts")} {last}</p>}
       <div class="act"><a class="btn" href={to(x, p)}>{x.t("اقرأ عنه", "Read about it")} <b>{cash(x, big.price)}</b></a>{s && s.free > 0 && <Quick x={x} p={p} v={s} label={<>{x.t("جرّب عيّنة", "Try a sample")} <b>{cash(x, s.price)}</b></>} />}</div></div></section>;
@@ -32,7 +33,7 @@ export const oud: Skin = {
         const H = h1 ? "h2" : "h1", ls = d.all.filter((p) => spec(x, p, "mood")).slice(0, 7); h1 = true;
         return <section class="mood"><div class="ask"><H>{L(x, s, "title")}</H><p>{L(x, s, "text")}</p>
           {ls.length > 1 ? <div class="words" data-pick="mood" role="radiogroup" aria-label={L(x, s, "title")}>{ls.map((p, i) => <label><input type="radio" name="mood" checked={i === 0} /><span>{spec(x, p, "mood")}</span></label>)}</div> : <a class="btn" href={go(x, "/shop")}>{L(x, s, "button")}</a>}</div>
-          {ls.length > 1 && <div class="answers" data-for="mood">{ls.map((p, i) => <a href={to(x, p)} class={`${air(x, p)}${i ? "" : " on"}`}><Img x={x} src={p.image} sizes="(max-width:800px) 60vw, 34vw" /><strong>{nameOf(x, p)}</strong><span>{L(x, p, "body").split("\n")[0]}</span><b>{cash(x, p.max_price)}</b></a>)}</div>}</section>;
+          {ls.length > 1 && <div class="answers" data-for="mood">{ls.map((p, i) => <a href={to(x, p)} class={`${air(x, p)}${p.cut ? "" : " shot1"}${i ? "" : " on"}`}><Img x={x} src={p.image} sizes="(max-width:800px) 60vw, 34vw" /><strong>{nameOf(x, p)}</strong><span>{L(x, p, "body").split("\n")[0]}</span><b>{cash(x, p.max_price)}</b></a>)}</div>}</section>;
       }
       if (s.type === "story") { const text = storyText(x, s); return text && <section class="letter"><h2>{L(x, s, "title")}</h2><div><Paras text={text} /></div></section>; }
       if (s.type === "promises") return <section class="oaths"><ol>{pairs(L(x, s, "items")).map(([a, b]) => <li><strong>{a}</strong><span>{b}</span></li>)}</ol></section>;
