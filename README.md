@@ -1,7 +1,7 @@
 # Waraq (ورق)
 
 One place for an online business: the shop, sales pages for ads, stock, buying, accounting and customers.
-Arabic first, English everywhere, made for people who sell and are not technical. "Waraq" is a working name.
+Arabic first, English everywhere, made for people who sell and are not technical.
 
 ## Try it
 
