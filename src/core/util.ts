@@ -22,7 +22,7 @@ export function amount(v: number, cur: string, full = false): string {
   return (v < 0 ? "-" : "") + whole + (frac ? "." + frac : "");
 }
 export const money = (v: number, cur: string, lang = "ar", full = false) =>
-  `${amount(v, cur, full)} ${SYMBOL[cur]?.[lang === "ar" ? 0 : 1] ?? cur}`;
+  `${v < 0 && lang === "ar" ? "\u200e" : ""}${amount(v, cur, full)} ${SYMBOL[cur]?.[lang === "ar" ? 0 : 1] ?? cur}`;
 
 const western = (s: string) => s.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/٫/g, ".").replace(/[٬,]/g, "");
 export const digits = western;
