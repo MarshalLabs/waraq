@@ -38,7 +38,7 @@ $("[data-addvar]")?.addEventListener("click", () => {
 });
 vars?.addEventListener("click", (e) => { if (e.target.matches("[data-drop]") && vars.children.length > 1) { e.target.closest("[data-var]").remove(); renumber(vars, "v"); if (vars.children.length === 1) vars.classList.remove("many"); } });
 $("[data-addline]")?.addEventListener("click", () => { const l = $("#lines"), n = l.lastElementChild.cloneNode(true); $$("input,select", n).forEach((i) => (i.value = "")); l.append(n); renumber(l, "i"); });
-$("[name=photo]")?.addEventListener("change", (e) => { const i = $("[data-photo]"), f = e.target.files[0]; if (i && f) { const r = new FileReader(); r.onload = () => (i.src = r.result); r.readAsDataURL(f); } });
+$("[name=photo]")?.addEventListener("change", (e) => { const i = $("[data-photo]"), f = e.target.files[0]; if (i && f) { i.hidden = false; const r = new FileReader(); r.onload = () => (i.src = r.result); r.readAsDataURL(f); } });
 
 // money typed by people: "12.5" → smallest unit
 const west = (s) => s.replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace("٫", ".").replace(/[,٬\s]/g, "");
@@ -114,3 +114,9 @@ if (sec) {
   $('form[action$="/store/live"]').addEventListener("submit", async (e) => { if (e.target.dataset.go) return; e.preventDefault(); e.stopImmediatePropagation(); clearTimeout(timer); await last; await save(); e.target.dataset.go = 1; e.target.requestSubmit(); }, true);
 }
 document.querySelector(".tabs [aria-current]")?.scrollIntoView({ block: "nearest", inline: "center" });
+// Sizes of the bars. The page's rules allow no styles inside the HTML, so they are set here.
+$$(".bars i,.line i,.fall i").forEach((i) => { for (const [k, v] of Object.entries(i.dataset)) i.style.setProperty(`--${k}`, v); });
+// The small card beside a product follows what the owner types.
+const seen = $("[data-seen-name]");
+if (seen) { const empty = seen.textContent, pr = $("[data-seen-price]"), n = $("[name=name_ar]"), v = $("[name=v0_price]");
+  n.addEventListener("input", () => (seen.textContent = n.value.trim() || empty)); v?.addEventListener("input", () => { const x = v.value.replace(/[^\d.٠-٩]/g, ""); pr.textContent = x ? pr.dataset.cur.replace("{}", x) : ""; }); }

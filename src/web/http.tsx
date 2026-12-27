@@ -112,3 +112,12 @@ import { raw } from "hono/html";
 const hon = raw; // only for the fixed doctype line above, and for style rules made of checked numbers and colours (see vars in themes/kit.tsx)
 export const fmtDate = (d: Date | string, lang: Lang, time = false) =>
   new Date(d).toLocaleString(lang === "ar" ? "ar-JO-u-nu-latn" : "en-GB", { timeZone: "Asia/Amman", day: "numeric", month: "short", year: "numeric", ...(time ? { hour: "numeric", minute: "2-digit" } : {}) });
+
+/** A time people say out loud: today 2:53, yesterday, or the date. */
+export function fmtWhen(d: Date | string, lang: Lang): string {
+  const x = new Date(d), key = (v: Date) => v.toLocaleDateString("en-CA", { timeZone: "Asia/Amman" }), loc = lang === "ar" ? "ar-JO-u-nu-latn" : "en-GB", ago = Math.round((Date.parse(key(new Date())) - Date.parse(key(x))) / 864e5);
+  if (ago === 0) return x.toLocaleTimeString(loc, { timeZone: "Asia/Amman", hour: "numeric", minute: "2-digit" });
+  if (ago === 1) return lang === "ar" ? "أمس" : "Yesterday";
+  if (ago > 1 && ago < 7) return lang === "ar" ? (ago === 2 ? "قبل يومين" : `قبل ${ago} أيام`) : `${ago} days ago`;
+  return x.toLocaleDateString(loc, { timeZone: "Asia/Amman", day: "numeric", month: "short", ...(key(x).slice(0, 4) === key(new Date()).slice(0, 4) ? {} : { year: "numeric" }) });
+}

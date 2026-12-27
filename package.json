@@ -18,6 +18,7 @@
     "test:browser": "node tests/browser.mjs"
   },
   "dependencies": {
+    "@fontsource/alexandria": "^5.3.1",
     "@fontsource/aref-ruqaa": "^6.0.0",
     "@fontsource/changa": "^6.0.0",
     "@fontsource/gulzar": "^6.0.0",
