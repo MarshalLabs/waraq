@@ -106,3 +106,5 @@ input,select,textarea{font-size:max(16px,1em)}.summary summary{min-height:44px}.
 .barehead .brand,.barehead .call{min-height:44px;display:inline-flex;align-items:center}.votes small{font-size:13px}
 }
 header:has(.sorter){margin-bottom:22px}
+.bare0{display:grid;align-content:start;justify-items:start;gap:18px;padding:28px 22px}.bare0 .btn{height:auto}
+.menu .menubox nav{display:grid;gap:0;flex:none;width:100%;max-width:none;margin:0;padding:0;align-content:start;justify-content:stretch}.menu .menubox nav a{display:block;white-space:normal;min-height:44px;font:var(--w,400) 1.9rem/1.35 var(--display),serif;padding:8px 0;border-bottom:1px solid var(--line)}

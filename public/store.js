@@ -39,7 +39,7 @@ if (!$("[data-basket],[data-quiet]") && !location.pathname.endsWith("/cart")) fo
 document.addEventListener("basket", (e) => drawer?.open && fill(e.detail));
 // Search on the bottom bar: the box on this page if one shows, otherwise the one in the menu.
 $("[data-find]")?.addEventListener("click", (e) => {
-  const seen = $$("main .searchbox input[type=search],#top .searchbox input[type=search]").find((i) => i.offsetParent), menu = $("details.menu"), box = seen ?? menu?.querySelector("input[type=search]");
+  const seen = $$("main .searchbox input[type=search],#top .searchbox input[type=search]").find((i) => i.offsetParent && !i.closest(".menu")), menu = $("details.menu"), box = seen ?? menu?.querySelector("input[type=search]");
   if (!box) return; e.preventDefault(); if (!seen) menu.open = true; box.focus({ preventScroll: true }); if (seen) box.scrollIntoView({ block: "center", behavior: "smooth" });
 });
 // Whenever the buy button is off the screen, above or below, a small bar keeps it within reach.
