@@ -2,7 +2,7 @@
 import { open, seal } from "../core/crypto.ts";
 import type { Db } from "../db.ts";
 
-export type LinkKind = "pay" | "whatsapp" | "jofotara";
+export type LinkKind = "pay" | "whatsapp" | "jofotara" | "meta" | "tiktok" | "snap";
 export interface Link { kind: LinkKind; live: boolean; settings: Record<string, string>; secret: string; trouble: string; checked: Date | null }
 export async function link(db: Db, kind: LinkKind): Promise<Link | null> {
   const r = await db.one("select * from integrations where kind = $1", [kind]);

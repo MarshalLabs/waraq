@@ -67,9 +67,11 @@ office.get("/settings/links/jofotara", need("settings"), async (c) => {
     {r.list.length > 0 && <><h2>{t("آخر الفواتير", "Latest invoices")}</h2><div class="rows">{r.list.map((e) => <div class="row"><b class="no">{e.counter}</b><div class="grow"><strong>{e.kind === "return" ? t(`مرتجع فاتورة ${e.invoice_no}`, `Return of invoice ${e.invoice_no}`) : t(`فاتورة ${e.invoice_no}`, `Invoice ${e.invoice_no}`)}</strong>{e.answer && <small class="wrap bad"><bdi>{e.answer}</bdi></small>}</div><span class={`pill ${S[e.state][2]}`}>{t(S[e.state][0], S[e.state][1])}</span><a href={`/app/einvoice/${e.order_id}/${e.kind}.xml`}>{t("الملف", "File")}</a>{e.state === "rejected" && r.l?.live && <F c={c} action={`/app/einvoice/${e.order_id}/${e.kind}`}><button class="link">{t("ابعتها مرة ثانية", "Send again")}</button></F>}</div>)}</div></>}</Page>);
 });
 office.post("/settings/links/:kind", need("settings"), async (c) => {
-  const f = await form(c), kind = oneOf(c.req.param("kind"), ["pay", "whatsapp", "jofotara"]) as LinkKind, live = f.live === "1", secret = str(f, "secret", 600); let s: Record<string, string>;
+  const f = await form(c), kind = oneOf(c.req.param("kind"), ["pay", "whatsapp", "jofotara", "meta", "tiktok", "snap"]) as LinkKind, live = f.live === "1", secret = str(f, "secret", 600); let s: Record<string, string>;
   if (/\s/.test(secret)) throw new UserError("المفتاح فيه فراغات. انسخه مرة ثانية.", "The key has spaces in it. Copy it again.");
-  if (kind === "pay") {
+  if (kind === "meta" || kind === "tiktok" || kind === "snap") {
+    s = { pixel: str(f, "pixel", 60), when: f.when === "new" ? "new" : "delivered" }; if (!/^[A-Za-z0-9-]{5,60}$/.test(s.pixel)) throw new UserError("Pixel ID أحرف وأرقام بس. انسخه من صفحة البكسل.", "The Pixel ID is letters and numbers only. Copy it from the pixel page.");
+  } else if (kind === "pay") {
     const company = oneOf(f.company, config.prod ? ["paytabs"] : ["paytabs", "test"]); s = { company, region: oneOf(f.region, Object.keys(PAYTABS)), profile: str(f, "profile", 20) };
     if (company === "paytabs" && !/^\d{3,12}$/.test(s.profile)) throw new UserError("Profile ID هو رقم. انسخه من لوحة PayTabs.", "The Profile ID is a number. Copy it from your PayTabs dashboard.");
   } else if (kind === "whatsapp") {
@@ -80,10 +82,10 @@ office.post("/settings/links/:kind", need("settings"), async (c) => {
   await db(c, async (d) => {
     const had = await link(d, kind); if (live && !secret && !had?.secret && s.company !== "test") throw new UserError("الصق المفتاح عشان يشتغل.", "Paste the key to turn this on.");
     // A key belongs to one account. If the account changes, the old key must not be used with it.
-    if (!secret && had?.secret && ((kind === "pay" && had.settings.profile !== s.profile && s.company !== "test") || (kind === "whatsapp" && had.settings.number !== s.number) || (kind === "jofotara" && had.settings.client !== s.client))) throw new UserError("غيّرت الحساب، فالصق مفتاحه كمان.", "You changed the account, so paste its key too.");
+    if (!secret && had?.secret && ((kind === "pay" && had.settings.profile !== s.profile && s.company !== "test") || (["meta", "tiktok", "snap"].includes(kind) && had.settings.pixel !== s.pixel) || (kind === "whatsapp" && had.settings.number !== s.number) || (kind === "jofotara" && had.settings.client !== s.client))) throw new UserError("غيّرت الحساب، فالصق مفتاحه كمان.", "You changed the account, so paste its key too.");
     await saveLink(d, kind, live, s, secret); await audit(d, "link_changed", kind, { live });
   });
-  return done(c, `/app/settings/links/${kind}`, live ? c.var.t("انحفظ وصار شغّال.", "Saved, and it is on.") : c.var.t("انحفظ، وهو مطفي.", "Saved, and it is off."));
+  return done(c, ["meta", "tiktok", "snap"].includes(kind) ? "/app/ads" : `/app/settings/links/${kind}`, live ? c.var.t("انحفظ وصار شغّال.", "Saved, and it is on.") : c.var.t("انحفظ، وهو مطفي.", "Saved, and it is off."));
 });
 office.post("/settings/links/jofotara/all", need("settings"), async (c) => {
   const t = c.get("session").tenantId!, r = await db(c, async (d) => {

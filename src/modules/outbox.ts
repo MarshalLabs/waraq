@@ -4,7 +4,7 @@ import nodemailer, { type Transporter } from "nodemailer";
 import { config } from "../config.ts";
 import { iam, type Row } from "../db.ts";
 
-export type Channel = "email" | "whatsapp" | "einvoice" | "paycheck";
+export type Channel = "email" | "whatsapp" | "einvoice" | "paycheck" | "ads";
 export interface Item { tenant?: string | null; channel: Channel; kind: string; to?: string; subject?: string; body?: string; data?: unknown; once?: string; in?: number }
 /** `once` names the event, so the same message is never queued twice. `in` is a delay in seconds. */
 export const queue = (m: Item) => iam.run(

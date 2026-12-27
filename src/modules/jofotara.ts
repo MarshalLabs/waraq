@@ -57,6 +57,7 @@ export async function prepare(db: Db, order: string, kind: "sale" | "return" = "
   const l = await link(db, "jofotara"), set = (await db.one("select * from settings"))!, o = await db.one("select *, invoiced_at::date::text as day from orders where id = $1 and invoice_no is not null for update", [order]);
   if (!o) throw new UserError("ما في فاتورة لهذا الطلب بعد. بتطلع لما الزبون يستلم.", "This order has no invoice yet. It is made when the buyer accepts the order.", 409);
   if (!l?.settings.source || !set.tax_number) throw new UserError("اكتب رقمك الضريبي ورقم تسلسل مصدر الدخل أولًا.", "Enter your tax number and income source number first.");
+  if (kind === "return" && o.returned > 0) throw new UserError("هذا الطلب رجع على دفعات. اعمل إشعاره على موقع جوفوترة نفسه.", "This order came back in parts. Make its credit note on the JoFotara site itself.", 409);
   if (kind === "return" && o.status !== "returned") throw new UserError("الطلب مش مرتجع.", "This order was not returned.", 409);
   if (!o.name && o.total > 10_000_000) throw new UserError("فاتورة فوق 10,000 دينار بدها اسم الزبون.", "An invoice above 10,000 JOD needs the buyer's name.");
   const again = await db.one("select * from einvoices where order_id = $1 and kind = $2", [order, kind]); if (again) return again;

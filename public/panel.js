@@ -31,8 +31,8 @@ const renumber = (box, p) => [...box.children].forEach((r, i) => $$("[name]", r)
 const vars = $("#vars");
 $("[data-addvar]")?.addEventListener("click", () => {
   const n = vars.lastElementChild.cloneNode(true); vars.classList.add("many");
-  $$("input", n).forEach((i) => { if (!/_(price|cost|old)$/.test(i.name)) i.value = ""; });
-  const o = $("output", n); if (o) o.closest("label").remove();
+  $$("input", n).forEach((i) => { if (!/_(price|cost|old)$/.test(i.name)) i.value = ""; }); $("[name$=_title]", n).readOnly = false;
+  const o = $("output", n); if (o) o.closest(".field").remove();
   if (!$("[name$=_qty]", n)) for (const [k, l] of [["qty", ar ? "الكمية عندك" : "Pieces you have"], ["cost", ar ? "كم كلّفتك القطعة؟" : "Your cost per piece"]]) { const w = document.createElement("label"); w.className = "field"; const s = document.createElement("span"); s.textContent = l; const i = document.createElement("input"); i.name = `v0_${k}`; i.dir = "ltr"; i.inputMode = "decimal"; w.append(s, i); $("details", n).before(w); }
   vars.append(n); renumber(vars, "v"); $("[name$=_title]", n).focus();
 });
@@ -101,7 +101,7 @@ $$("[data-copy]").forEach((i) => i.addEventListener("focus", () => i.select()));
 
 document.querySelector(".tabs [aria-current]")?.scrollIntoView({ block: "nearest", inline: "center" });
 // Sizes of the bars. The page's rules allow no styles inside the HTML, so they are set here.
-$$(".bars i,.line i,.fall i").forEach((i) => { for (const [k, v] of Object.entries(i.dataset)) i.style.setProperty(`--${k}`, v); });
+$$(".bars i,.line i,.fall i,.path i").forEach((i) => { for (const [k, v] of Object.entries(i.dataset)) i.style.setProperty(`--${k}`, v); });
 // The small card beside a product follows what the owner types.
 const seen = $("[data-seen-name]");
 if (seen) { const empty = seen.textContent, pr = $("[data-seen-price]"), n = $("[name=name_ar]"), v = $("[name=v0_price]");
@@ -128,4 +128,42 @@ if (kan) {
   });
   const end = (e) => { if (!card) return; const a = card, k = over?.dataset.col; card = over = null; if (!ghost) return; ghost.remove(); ghost = null; a.classList.remove("gone"); kan.classList.remove("moving"); cols.forEach((c) => c.classList.remove("shut", "here")); addEventListener("click", (x) => { x.preventDefault(); x.stopPropagation(); }, { capture: true, once: true }); setTimeout(() => dispatchEvent(new Event("click", { cancelable: true }))); if (k && e.type === "pointerup") move(a, k); };
   addEventListener("pointerup", end); addEventListener("pointercancel", end); kan.addEventListener("dragstart", (e) => e.preventDefault());
+}
+
+// Colors and sizes: the owner types the words, the list makes itself. Rows that already exist keep their price, code and stock.
+const maker = $("[data-maker]");
+if (maker) {
+  const words = (k) => [...new Set($(`[data-vals="${k}"]`, maker).value.split(/[,،\n]/).map((x) => x.trim().slice(0, 40)).filter(Boolean))], val = (r, k) => $(`[name$=_${k}]`, r), told = $("[data-made]", maker);
+  const lock = () => $$("[data-var]", vars).forEach((r) => (val(r, "title").readOnly = !!val(r, "o2").value)); lock();
+  $("[data-make]", maker).addEventListener("click", () => {
+    const a = words(1), b = words(2), all = a.length ? (b.length ? a.flatMap((x) => b.map((y) => [x, y])) : a.map((x) => [x, ""])) : [];
+    if (!all.length) { told.textContent = ar ? "اكتب قيم الخيار الأول." : "Type the first option's values."; $("[data-vals]", maker).focus(); return; }
+    if (all.length > 100) { told.textContent = ar ? `هدول ${all.length} خيار. أكثر شي 100 للمنتج.` : `That is ${all.length} options. A product can have 100.`; return; }
+    const rows = [...vars.children], key = (r) => (val(r, "o2").value ? `${val(r, "o1").value}|${val(r, "o2").value}` : `${val(r, "title").value.trim()}|`), have = new Map(rows.map((r) => [key(r), r])), plain = rows.length === 1 && !val(rows[0], "title").value ? rows[0] : null, last = rows.at(-1), out = [];
+    for (const [x, y] of all) {
+      let r = have.get(`${x}|${y}`); if (!r && plain && !out.length) r = plain;
+      if (!r) { $("[data-addvar]").click(); r = vars.lastElementChild; for (const k of ["price", "old", "cost"]) if (val(r, k) && val(last, k)) val(r, k).value = val(last, k).value; }
+      val(r, "title").value = y ? `${x} / ${y}` : x; val(r, "o1").value = y ? x : ""; val(r, "o2").value = y; out.push(r);
+    }
+    const gone = rows.filter((r) => !out.includes(r)).length; vars.replaceChildren(...out); vars.classList.add("many"); renumber(vars, "v"); lock(); dirty = true;
+    told.textContent = (ar ? `صاروا ${out.length} خيار.` : `${out.length} options now.`) + (gone ? (ar ? ` شلنا ${gone} مش بالقائمة. لسا ما انحفظ شي.` : ` ${gone} not in the list were removed. Nothing is saved yet.`) : ar ? " عبّي الكمية عند كل واحد." : " Fill in how many you have of each."); (document.activeElement ?? {}).blur?.();
+  });
+}
+
+// WhatsApp opens with the message ready, and the list remembers that it was sent.
+$$("form[data-open]").forEach((f) => f.addEventListener("submit", () => open(f.dataset.open, "_blank", "noopener")));
+$$("[data-copy]").forEach((i) => i.addEventListener("click", async () => { i.select(); try { await navigator.clipboard.writeText(i.value); } catch { return; } let s = i.nextElementSibling; if (!s?.matches(".copied")) { s = document.createElement("small"); s.className = "copied"; s.setAttribute("role", "status"); i.after(s); } s.textContent = ar ? "انتسخ" : "Copied"; }));
+const utm = $("[data-utm]");
+if (utm) { const v = (k) => $(`[data-u=${k}]`, utm).value.trim(), run = () => { const u = new URL(utm.dataset.utm.replace(/\/$/, "") + v("to")); u.searchParams.set("utm_source", v("s")); if (v("c")) u.searchParams.set("utm_campaign", v("c")); $("[data-out]", utm).value = u.href; }; utm.addEventListener("input", (e) => { if (!e.target.matches("[data-out]")) run(); }); run(); }
+
+// Salaries: what each person takes, and what leaves the cash box.
+const payf = $("[data-pay]");
+if (payf) { const d = +payf.dataset.dec, cur = (v) => payf.dataset.cur.replace("{}", show(v, d)), run = () => { let all = 0; for (const r of $$("tbody tr", payf)) { const n = (k) => { const i = $(`[name^=${k}_]`, r); return i ? toUnits(i.value, d) : 0; }, net = +r.dataset.base + n("extra") - n("cut") - n("adv"), on = $("[type=checkbox]", r).checked; $("[data-net]", r).textContent = cur(net); $("[data-net]", r).classList.toggle("bad", net < 0); r.classList.toggle("off", !on); if (on) all += net; } $("[data-all]", payf).textContent = cur(all); }; payf.addEventListener("input", run); run(); }
+
+// All prices: change many at once, look, then save.
+const grid = $("[data-grid]");
+if (grid) {
+  const d = +grid.dataset.dec, note = $("[data-changed]", grid), plain = (v) => show(v, d).replace(/,/g, ""), run = () => { const n = $$("[data-was]", grid).filter((i) => { const c = i.value !== i.dataset.was; i.classList.toggle("chg", c); return c; }).length; note.textContent = n ? (ar ? `${n} تغيير لسا ما انحفظ` : `${n} changes not saved yet`) : ""; };
+  const by = (sale) => { const p = Number(west($("[data-by]", grid).value).replace("%", "")); if (!p || p <= -100 || p > 1000) { $("[data-by]", grid).focus(); return; } const step = 10 ** Math.max(0, d - 2) * 5; for (const r of $$("tbody tr", grid)) { const a = $("[name^=p_]", r), o = $("[name^=o_]", r), was = toUnits(a.value, d), v = Math.max(step, Math.round((was * (100 + p)) / 100 / step) * step); if (sale) { if (v >= was) continue; if (!o.value) o.value = plain(was); } a.value = plain(v); if (!sale && o.value && toUnits(o.value, d) <= v) o.value = ""; } run(); };
+  $("[data-raise]", grid).addEventListener("click", () => by(false)); $("[data-sale]", grid).addEventListener("click", () => by(true)); grid.addEventListener("input", run);
 }

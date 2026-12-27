@@ -1,6 +1,6 @@
 /** Calls to outside services. Only the fixed hosts below can ever be reached, so nothing a person types can aim a request at another machine. */
 export const PAYTABS: Record<string, string> = { JO: "https://secure-jordan.paytabs.com", SA: "https://secure.paytabs.sa", AE: "https://secure.paytabs.com", EG: "https://secure-egypt.paytabs.com", GLOBAL: "https://secure-global.paytabs.com" };
-const HOSTS = new Set([...Object.values(PAYTABS), "https://graph.facebook.com", "https://backend.jofotara.gov.jo"].map((u) => new URL(u).host));
+const HOSTS = new Set([...Object.values(PAYTABS), "https://graph.facebook.com", "https://business-api.tiktok.com", "https://tr.snapchat.com", "https://backend.jofotara.gov.jo"].map((u) => new URL(u).host));
 export interface Reply { status: number; json: any; text: string }
 export type Caller = (url: string, body: unknown, headers: Record<string, string>) => Promise<Reply>;
 

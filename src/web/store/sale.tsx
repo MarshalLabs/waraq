@@ -17,7 +17,7 @@ import { lookSchema } from "../../themes/look.ts";
 import { OWN, salesParts } from "../../themes/elements.ts";
 import { whatsapp } from "../http.tsx";
 
-interface Tools { tenant: <T>(c: C, fn: (db: Db) => Promise<T>) => Promise<T>; ctx: (c: C, db: Db) => Promise<Ctx>; buyer: (c: C, f: Record<string, string>) => Promise<any>; zonesOf: (db: Db) => Promise<Row[]>; payWay: (db: Db, f: Record<string, string>, x: Ctx) => Promise<"cod" | "transfer" | "card">; finish: (c: C, o: { id: string; token: string }, card: boolean) => Promise<Response> }
+interface Tools { tenant: <T>(c: C, fn: (db: Db) => Promise<T>) => Promise<T>; ctx: (c: C, db: Db) => Promise<Ctx>; buyer: (c: C, f: Record<string, string>) => Promise<any>; zonesOf: (db: Db) => Promise<Row[]>; payWay: (db: Db, f: Record<string, string>, x: Ctx) => Promise<"cod" | "transfer" | "card">; finish: (c: C, o: { id: string; token: string }, card: boolean) => Promise<Response>; placed: (c: C, db: Db, o: { id: string }, phone: string) => Promise<void> }
 interface Offer { qty: number; price: number }
 export interface Sale { x: Ctx; f: Row; offers: Offer[]; best: number; over: boolean; bump: Row | null; opts: Row[]; zones: Row[]; v: string; title: string; pitch: string; card: boolean }
 
@@ -114,7 +114,7 @@ function Built({ s, parts }: { s: Sale; parts: Section[] }) {
   let used = false; return <Dressed x={s.x} sections={all} draw={(p) => { const own = SALE[p.type as Part["type"]]; if (!own) return OWN.includes(p.type) ? Said({ x: s.x, s: p }) : Shared({ x: s.x, s: p as Part }); const form = p.type === "offer" && !seen && !used; if (form) used = true; return own(s, p as Part, form); }} />;
 }
 
-export function mountSales(store: Hono<Env>, { tenant, ctx, buyer, zonesOf, payWay, finish }: Tools) {
+export function mountSales(store: Hono<Env>, { tenant, ctx, buyer, zonesOf, payWay, finish, placed }: Tools) {
   store.get("/f/:f", (c) => tenant(c, async (db) => {
     const x = await ctx(c, db);
     const f = await db.one(`select f.*, v.price, v.compare_at, v.low_stock, p.name_ar, p.name_en, p.image pimage, p.gallery, p.cut, p.tint, p.option_name, p.id pid, coalesce(s.on_hand - s.reserved, 0)::int free from funnels f join variants v on v.id = f.variant_id join products p on p.id = v.product_id
@@ -138,7 +138,8 @@ export function mountSales(store: Hono<Env>, { tenant, ctx, buyer, zonesOf, payW
       const fn = await db.one("select f.*, v.price, v.product_id from funnels f join variants v on v.id = f.variant_id where f.slug = $1 and f.live", [c.req.param("f")]); if (!fn) throw notFound();
       const offers = offersOf(fn, fn.price), offer = offers[int(f.offer || "0", 0, offers.length - 1)], z = b.zone ? await db.one("select name_ar from shipping_zones where id = $1", [b.zone]) : null;
       const want = fn.choose && /^[0-9a-f-]{36}$/.test(f.variant ?? "") ? (await db.one("select id from variants where id = $1 and product_id = $2 and active", [f.variant, fn.product_id]))?.id : null;
-      return placeOrder(db, { ...b, city: z?.name_ar, channel: "funnel", funnel: fn.id, version: fn.testing && (f.v === "a" || f.v === "b") ? f.v : "", payment: await payWay(db, f, x), items: [{ variant_id: want ?? fn.variant_id, qty: offer.qty, total: offer.price }, ...(f.bump && fn.bump_variant ? [{ variant_id: fn.bump_variant, qty: 1, total: fn.bump_price, kind: "bump" as const }] : [])] });
+      const made = await placeOrder(db, { ...b, city: z?.name_ar, channel: "funnel", funnel: fn.id, version: fn.testing && (f.v === "a" || f.v === "b") ? f.v : "", payment: await payWay(db, f, x), items: [{ variant_id: want ?? fn.variant_id, qty: offer.qty, total: offer.price }, ...(f.bump && fn.bump_variant ? [{ variant_id: fn.bump_variant, qty: 1, total: fn.bump_price, kind: "bump" as const }] : [])] });
+      await placed(c, db, made, b.phone); return made;
     });
     return finish(c, o, f.payment === "card");
   });

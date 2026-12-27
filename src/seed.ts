@@ -8,6 +8,7 @@ import { moveMoney, recordExpense } from "./modules/accounting.ts";
 import { createPurchase, receivePurchase } from "./modules/inventory.ts";
 import { config } from "./config.ts";
 import pg from "pg";
+import { growth } from "./seed-growth.ts";
 import { HOMES, SALES, SHOPS } from "./themes/samples.ts";
 
 if (config.prod) throw new Error("The demo data is not for production.");
@@ -47,7 +48,7 @@ for (const [th, shop] of Object.entries(SHOPS).sort(([a]) => (a === MAIN ? -1 : 
     if (main) Object.assign(row, { bump_variant: vids[6], bump_price: 5500, upsell_variant: vids[2], upsell_price: 6900 });
     await d.run(`insert into funnels(${Object.keys(row).join(",")}) values (${Object.keys(row).map((_, i) => `$${i + 1}`).join(",")})`, Object.values(row));
   });
-  if (!main) { console.log(slug, "ready"); continue; }
+  if (!main) { await growth(t, owner, th); console.log(slug, "ready"); continue; }
   await run(async (d) => {
     const sup = (await d.one("insert into suppliers(name, phone) values ('دار النشر (مثال)', '') returning id"))!.id, p = await createPurchase(d, { supplier: sup, tax: 0, items: vids.map((v, i) => ({ variant_id: v, qty: i === 4 ? 9 : 28, cost: cost[i] })) }); await receivePurchase(d, p);
   });
@@ -58,6 +59,7 @@ for (const [th, shop] of Object.entries(SHOPS).sort(([a]) => (a === MAIN ? -1 : 
     const k = await d.all("select id from customers order by name limit 4"); await d.run("insert into activities(customer_id, kind, body) values ($1,'note','بتحب كتب عمر 6 سنوات، وبتطلب آخر الشهر.')", [k[0].id]); await d.run("insert into tasks(customer_id, title, due) values ($1,'أتصل بخصوص طلب الروضة', current_date)", [k[1].id]); await d.run("insert into deals(customer_id, title, amount, stage) values ($1,'100 كتاب لروضة',380000,'offer'),($2,'هدايا نهاية الفصل',150000,'talking'),($3,'ركن قراءة لمدرسة',620000,'new')", [k[1].id, k[2].id, k[3].id]); await d.run("insert into visits(key, hits) values ('home',412),('product',268),('cart',74),('checkout',61),($1,143) on conflict do nothing", ["f:" + fid]); });
   // Spread the demo orders over the last two weeks. Only the owner login can rewrite dates.
   const o = new pg.Client({ connectionString: process.env.DATABASE_OWNER_URL }); await o.connect(); await o.query("begin"); await o.query("select set_config('app.tenant_id',$1,true)", [t]); await o.query("update orders set created_at = now() - make_interval(hours => ((select max(number) from orders) - number)::int * 7) - interval '20 minutes'"); await o.query("commit"); await o.end();
+  await growth(t, owner, th);
   console.log(`${slug}: ${EMAIL} / ${PW}`);
 }
 await closeDb();

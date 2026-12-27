@@ -27,7 +27,7 @@ for (const f of $$("form[data-ajax]")) f.addEventListener("submit", async (e) =>
   const stay = "stay" in f.dataset && btn?.name !== "now";
   try {
     const j = await post(f.action, body, stay);
-    if (!j.to) { basket(j); if (!("quiet" in f.dataset)) toast(j, body.get("variant")); }
+    if (j.said) { say(j.said); f.reset(); } else if (!j.to) { basket(j); if (!("quiet" in f.dataset)) toast(j, body.get("variant")); }
     else if (new URL(j.to, location).pathname === location.pathname) return location.reload(); else return void (location.href = j.to);
   } catch (x) { err.textContent = x.said ? x.message : offline; err.hidden = false; err.scrollIntoView({ block: "nearest" }); }
   delete f.dataset.busy; btn?.removeAttribute("aria-busy");
@@ -51,10 +51,24 @@ document.addEventListener("change", (e) => {
 export function say(text) { $(".toast")?.remove(); clearTimeout(gone); const t = el("div", "toast say", text); t.setAttribute("role", "alert"); document.body.append(t); gone = setTimeout(() => t.remove(), 5000); }
 $$("[data-submit]").forEach((s) => s.addEventListener("change", () => s.form.submit()));
 $$("form[data-auto] input").forEach((i) => i.addEventListener("change", () => i.form.submit()));
-$$(".opts input").forEach((i) => i.addEventListener("change", () => {
-  for (const p of $$("[data-price].price")) { $("b", p).textContent = i.dataset.price; let s = $("s", p); if (i.dataset.old) { s ??= p.appendChild(document.createElement("s")); s.textContent = i.dataset.old; } else s?.remove(); }
-}));
-const shipFor = (sub) => { const z = $("[name=zone]:checked"); return !z ? 0 : z.dataset.free !== "" && sub >= +z.dataset.free ? 0 : +z.dataset.fee; };
+const priceNow = (now, old) => { for (const p of $$("[data-price].price")) { $("b", p).textContent = now; let s = $("s", p); if (old) { s ??= p.appendChild(document.createElement("s")); s.textContent = old; } else s?.remove(); } };
+/** A sold out choice opens "tell me when it is back" for exactly that piece. */
+const wait4 = (id) => { const w = $("details.wait"), b = $$("#buy .add .btn"); b.forEach((x) => (x.disabled = !!id)); if (!w) return; if (id) { const s = $("select", w); if (s) s.value = id; w.open = true; } else w.open = false; };
+$$(".opts [name=variant]").forEach((i) => i.addEventListener("change", () => { priceNow(i.dataset.price, i.dataset.old); wait4(i.dataset.out ? i.value : ""); }));
+const two = $("form[data-map]");
+if (two) {
+  const map = JSON.parse(two.dataset.map), run = (e) => {
+    const v = (k) => $(`[name=${k}]:checked`, two).value, a = v("o1"), b = v("o2"), hit = map.find((m) => m[0] === a && m[1] === b);
+    for (const i of $$("[name=o2]", two)) i.parentNode.classList.toggle("out", !map.some((m) => m[0] === a && m[1] === i.value && m[3]));
+    if (hit) { priceNow(hit[4], hit[5]); wait4(hit[3] ? "" : hit[2]); } else { $$("#buy .add .btn").forEach((x) => (x.disabled = true)); }
+  };
+  two.addEventListener("change", (e) => e.target.matches("[name=o1],[name=o2]") && run()); if ($(".add", two)) run();
+}
+// The filter closes with Escape or a press outside it.
+const filt = $("details.filter"); if (filt) { document.addEventListener("click", (e) => filt.contains(e.target) || filt.removeAttribute("open")); document.addEventListener("keydown", (e) => e.key === "Escape" && filt.removeAttribute("open")); $("form.sorter").addEventListener("submit", (e) => $$("input:not([type=checkbox])", e.target).forEach((i) => (i.disabled = !i.value))); }
+// The phone typed at the order form is kept with the basket, as the line under the field says.
+const keepf = $("form[data-keep]"); if (keepf) { let last = ""; const go = () => { const p = keepf.phone.value.trim(), n = $("[name=name]", keepf).value; if (p.replace(/\D/g, "").length < 9 || p + n === last) return; last = p + n; fetch(`${base}/checkout/keep`, { method: "POST", body: new URLSearchParams({ phone: p, name: $("[name=name]", keepf).value }), headers: { "x-fetch": "1" }, keepalive: true }).catch(() => {}); }; for (const k of ["phone", "name"]) $(`[name=${k}]`, keepf).addEventListener("change", go); }
+const shipFor = (sub) => { const z = $("[name=zone]:checked"); return !z || $(".summary")?.dataset.shipfree ? 0 : z.dataset.free !== "" && sub >= +z.dataset.free ? 0 : +z.dataset.fee; };
 const side = $(".summary");
 if (side) $$("[name=zone]").forEach((z) => z.addEventListener("change", () => {
   const sub = +side.dataset.sub, ship = shipFor(sub), total = tax(sub + ship, +side.dataset.bp);

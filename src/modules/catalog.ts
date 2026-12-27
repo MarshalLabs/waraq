@@ -5,15 +5,16 @@ import { count, defaultLocation } from "./inventory.ts";
 export const PRODUCT_LIST = `
   select p.*, c.name_ar as cat_ar, c.name_en as cat_en, c.slug as cat_slug,
          min(v.price) price, max(v.price) max_price, max(v.compare_at) compare_at, count(v.id)::int variants, min(v.id::text) first_variant,
-         coalesce(sum(s.free), 0)::int free, min(v.sku) sku
+         coalesce(sum(s.free), 0)::int free, min(v.sku) sku,
+         (select round(avg(r.stars), 1)::float8 from reviews r where r.product_id = p.id and r.state = 'shown') stars, (select count(*)::int from reviews r where r.product_id = p.id and r.state = 'shown') votes
     from products p
     left join categories c on c.tenant_id = p.tenant_id and c.id = p.category_id
     join variants v on v.tenant_id = p.tenant_id and v.product_id = p.id and v.active
     left join lateral (select sum(on_hand - reserved) free from stock_levels l join locations o on o.tenant_id = l.tenant_id and o.id = l.location_id and o.is_default
                         where l.tenant_id = v.tenant_id and l.variant_id = v.id) s on true`;
 
-export interface ProductInput { id?: string; slug?: string; name_ar: string; name_en: string; body_ar: string; body_en: string; category: string | null; status: string; featured: boolean; option_name: string; image?: string | null; specs?: Record<string, string>; gallery?: string[]; breaks?: { qty: number; off: number }[]; tint?: string | null; cut?: boolean }
-export interface VariantInput { id?: string; title: string; sku: string; barcode: string | null; price: number; compare_at: number | null; qty?: number; cost?: number | null }
+export interface ProductInput { id?: string; slug?: string; name_ar: string; name_en: string; body_ar: string; body_en: string; category: string | null; status: string; featured: boolean; option_name: string; option2_name?: string; image?: string | null; specs?: Record<string, string>; gallery?: string[]; breaks?: { qty: number; off: number }[]; tint?: string | null; cut?: boolean }
+export interface VariantInput { id?: string; title: string; o1?: string; o2?: string; sku: string; barcode: string | null; price: number; compare_at: number | null; qty?: number; cost?: number | null }
 
 /** The price of one piece when this many are bought. Breaks are sorted by quantity; the last one reached applies. */
 export function unitPrice(price: number, breaks: { qty: number; off: number }[] | null | undefined, qty: number): number {
@@ -28,7 +29,7 @@ async function freeSlug(db: Db, table: "products" | "categories" | "funnels", na
 export { freeSlug };
 
 export async function saveProduct(db: Db, p: ProductInput, variants: VariantInput[]): Promise<string> {
-  if (!variants.length || variants.length > 60) throw new UserError("أضف سعرًا واحدًا على الأقل.", "Add at least one price.");
+  if (!variants.length || variants.length > 100) throw new UserError("أضف سعرًا واحدًا على الأقل.", "Add at least one price.");
   let id = p.id;
   if (id) {
     const n = await db.run(
@@ -41,17 +42,19 @@ export async function saveProduct(db: Db, p: ProductInput, variants: VariantInpu
   }
   await db.run("update products set specs = coalesce($2, specs), gallery = coalesce($3, gallery), breaks = coalesce($4, breaks), tint = coalesce($5, tint), cut = coalesce($6, cut) where id = $1",
     [id, p.specs ? JSON.stringify(p.specs) : null, p.gallery ? JSON.stringify(p.gallery) : null, p.breaks ? JSON.stringify([...p.breaks].sort((a, b) => a.qty - b.qty)) : null, p.tint ?? null, p.cut ?? null]);
+  if (p.option2_name !== undefined) await db.run("update products set option2_name = $2 where id = $1", [id, p.option2_name]);
+  const pairs = variants.map((v) => `${v.o1 ?? ""}|${v.o2 ?? ""}`); if (variants.some((v) => v.o2) && new Set(pairs).size < pairs.length) throw new UserError("في خيارين متشابهين. كل لون مع مقاسه مرة وحدة.", "Two options are the same. Each pair appears once.");
   const keep: string[] = [], loc = await defaultLocation(db);
   for (const [sort, v] of variants.entries()) {
     if (v.compare_at !== null && v.compare_at <= v.price) throw new UserError("السعر قبل الخصم لازم يكون أعلى من السعر.", "The old price must be higher than the price.");
     let vid = v.id;
     try {
       if (vid) {
-        const n = await db.run("update variants set title=$3, sku=$4, barcode=$5, price=$6, compare_at=$7, sort=$8, active=true where id=$1 and product_id=$2", [vid, id, v.title, v.sku, v.barcode, v.price, v.compare_at, sort]);
+        const n = await db.run("update variants set title=$3, sku=$4, barcode=$5, price=$6, compare_at=$7, sort=$8, o1=$9, o2=$10, active=true where id=$1 and product_id=$2", [vid, id, v.title, v.sku, v.barcode, v.price, v.compare_at, sort, v.o1 ?? "", v.o2 ?? ""]);
         if (!n) throw new UserError("الخيار غير موجود.", "The option does not exist.", 404);
       } else {
-        vid = (await db.one("insert into variants(product_id, title, sku, barcode, price, compare_at, sort) values ($1,$2,$3,$4,$5,$6,$7) returning id",
-          [id, v.title, v.sku || await autoSku(db), v.barcode, v.price, v.compare_at, sort]))!.id as string;
+        vid = (await db.one("insert into variants(product_id, title, sku, barcode, price, compare_at, sort, o1, o2) values ($1,$2,$3,$4,$5,$6,$7,$8,$9) returning id",
+          [id, v.title, v.sku || await autoSku(db), v.barcode, v.price, v.compare_at, sort, v.o1 ?? "", v.o2 ?? ""]))!.id as string;
         await db.run("insert into stock_levels(variant_id, location_id) values ($1,$2)", [vid, loc]);
       }
     } catch (e: any) {
@@ -91,7 +94,7 @@ export function parseCsv(text: string): string[][] {
 const COLS: Record<string, string[]> = {
   group: ["handle", "parent"], name: ["title", "name", "الاسم", "اسم المنتج"], body: ["body (html)", "description", "الوصف"], price: ["variant price", "sale price", "price", "السعر", "سعر المنتج"],
   regular: ["variant compare at price", "regular price", "السعر قبل الخصم"], sku: ["variant sku", "sku", "الرمز", "رمز المنتج sku"], qty: ["variant inventory qty", "stock", "quantity", "الكمية"],
-  cost: ["cost per item", "cost", "سعر التكلفة", "التكلفة"], option: ["option1 value", "attribute 1 value(s)", "الخيار"], barcode: ["variant barcode", "gtin, upc, ean, or isbn", "barcode", "الباركود"], type: ["type"],
+  cost: ["cost per item", "cost", "سعر التكلفة", "التكلفة"], option: ["option1 value", "attribute 1 value(s)", "الخيار"], option2: ["option2 value", "attribute 2 value(s)", "الخيار الثاني"], name1: ["option1 name", "attribute 1 name"], name2: ["option2 name", "attribute 2 name"], barcode: ["variant barcode", "gtin, upc, ean, or isbn", "barcode", "الباركود"], type: ["type"],
 };
 const plain = (s: string) => s.replace(/<(br|\/p|\/li|\/h\d)[^>]*>/gi, "\n").replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&").replace(/\n{3,}/g, "\n\n").trim();
 
@@ -116,12 +119,12 @@ export async function importProducts(db: Db, text: string, cur: string): Promise
     for (const r of rs) {
       const sale = num(get(r, "price")), reg = num(get(r, "regular")), price = sale ?? reg;
       if (price === null || get(r, "type") === "variable") continue; // Shopify's extra picture rows have no price
-      const qty = Number(digits(get(r, "qty")).replace(/[^\d-]/g, "") || 0), opt = get(r, "option");
-      vs.push({ title: opt === "Default Title" ? "" : opt.slice(0, 60), sku: get(r, "sku").slice(0, 60), barcode: get(r, "barcode").replace(/^'/, "").slice(0, 40) || null, price, compare_at: reg !== null && reg > price ? reg : null, qty: Math.max(0, Math.min(99999, qty || 0)), cost: num(get(r, "cost")) });
+      const qty = Number(digits(get(r, "qty")).replace(/[^\d-]/g, "") || 0), o1 = get(r, "option") === "Default Title" ? "" : get(r, "option").slice(0, 40), o2 = get(r, "option2").slice(0, 40);
+      vs.push({ title: [o1, o2].filter(Boolean).join("، ").slice(0, 60), ...(o2 ? { o1, o2 } : {}), sku: get(r, "sku").slice(0, 60), barcode: get(r, "barcode").replace(/^'/, "").slice(0, 40) || null, price, compare_at: reg !== null && reg > price ? reg : null, qty: Math.max(0, Math.min(99999, qty || 0)), cost: num(get(r, "cost")) });
     }
     if (!name || !vs.length) { if (name) skipped.push(name); continue; }
     const seen = new Set<string>(); for (const v of vs) { if (v.sku && (seen.has(v.sku) || (await db.one("select 1 from variants where sku = $1", [v.sku])))) v.sku = ""; seen.add(v.sku); if (v.barcode && (await db.one("select 1 from variants where barcode = $1", [v.barcode]))) v.barcode = null; }
-    await saveProduct(db, { name_ar: name, name_en: "", body_ar: plain(get(first!, "body")).slice(0, 5000), body_en: "", category: null, status: "active", featured: false, option_name: vs.length > 1 ? "الخيار" : "" }, vs.slice(0, 60));
+    await saveProduct(db, { name_ar: name, name_en: "", body_ar: plain(get(first!, "body")).slice(0, 5000), body_en: "", category: null, status: "active", featured: false, option_name: vs.length > 1 ? get(first!, "name1").slice(0, 40) || "الخيار" : "", option2_name: vs.some((v) => v.o2) ? get(first!, "name2").slice(0, 40) || "الخيار الثاني" : "" }, vs.slice(0, 100));
     added++;
   }
   return { added, skipped };

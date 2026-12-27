@@ -4,6 +4,7 @@ import { UserError } from "../core/util.ts";
 import { post, type Line } from "./accounting.ts";
 import { earn, undo } from "./credit.ts";
 import { unitPrice } from "./catalog.ts";
+import { bestDeal, running } from "./offers.ts";
 import { defaultLocation, next, putIn, release, reserve, takeOut } from "./inventory.ts";
 
 export type Status = "new" | "confirmed" | "shipped" | "delivered" | "cancelled" | "refused" | "returned";
@@ -49,32 +50,28 @@ export async function placeOrder(db: Db, o: NewOrder): Promise<{ id: string; num
   if (!o.items.length || o.items.length > 60) throw new UserError("السلة فارغة.", "The cart is empty.");
   const set = (await db.one("select tax_bp, tax_inclusive from settings"))!;
   const vs = await db.all(
-    `select v.id, v.price, v.sku, v.title, v.active, p.status, p.name_ar, p.breaks from variants v join products p on p.tenant_id = v.tenant_id and p.id = v.product_id
+    `select v.id, v.price, v.sku, v.title, v.active, p.status, p.name_ar, p.breaks, p.category_id from variants v join products p on p.tenant_id = v.tenant_id and p.id = v.product_id
       where v.id = any($1::uuid[])`, [o.items.map((i) => i.variant_id)]);
   const lines = o.items.map((i) => {
     const v = vs.find((x) => x.id === i.variant_id);
     if (!v || !v.active || v.status !== "active") throw new UserError("أحد المنتجات لم يعد متاحًا.", "One of the products is no longer available.", 409);
     if (!Number.isInteger(i.qty) || i.qty < 1 || i.qty > 999) throw new UserError("الكمية غير صحيحة.", "The quantity is not valid.");
     const total = i.total ?? (i.price ?? unitPrice(v.price, v.breaks, i.qty)) * i.qty;
-    return { variant_id: v.id, qty: i.qty, price: Math.round(total / i.qty), total, name: v.name_ar + (v.title ? ` (${v.title})` : ""), sku: v.sku, kind: i.kind ?? "main" };
+    return { variant_id: v.id, qty: i.qty, price: Math.round(total / i.qty), total, name: v.name_ar + (v.title ? ` (${v.title})` : ""), sku: v.sku, kind: i.kind ?? "main", category_id: v.category_id as string | null };
   });
   const subtotal = lines.reduce((s, l) => s + l.total, 0);
 
-  let discount = Math.min(o.discount ?? 0, subtotal), code: string | null = null;
+  const d = o.code ? await db.one("select * from discounts where code = $1 for update", [o.code.trim().toUpperCase()]) : null;
   if (o.code) {
-    const d = await db.one("select * from discounts where code = $1 for update", [o.code.trim().toUpperCase()]);
     if (!d || !d.active || (d.ends_on && d.ends_on < today()) || (d.max_uses !== null && d.uses >= d.max_uses)) throw new UserError("كود الخصم غير صالح أو منتهي.", "This discount code is not valid or has ended.");
     if (subtotal < d.min_subtotal) throw new UserError("قيمة الطلب أقل من الحد المطلوب لهذا الكود.", "The order is below the minimum for this code.");
-    discount = Math.min(d.kind === "percent" ? Math.round((subtotal * d.value) / 100) : d.value, subtotal);
-    code = d.code;
-    await db.run("update discounts set uses = uses + 1 where id = $1", [d.id]);
   }
-  let shipping = 0;
-  if (o.channel !== "pos") {
-    const z = o.zone ? await db.one("select * from shipping_zones where id = $1 and active", [o.zone]) : undefined;
-    if (!z) throw new UserError("اختر منطقة التوصيل.", "Choose the delivery area.");
-    shipping = o.shipping ?? (z.free_over !== null && subtotal - discount >= z.free_over ? 0 : z.fee);
-  }
+  const z = o.channel !== "pos" && o.zone ? await db.one("select * from shipping_zones where id = $1 and active", [o.zone]) : undefined;
+  if (o.channel !== "pos" && !z) throw new UserError("اختر منطقة التوصيل.", "Choose the delivery area.");
+  // Offers belong to the shop's own cart. A sales page and the counter have their own prices.
+  const hand = Math.min(o.discount ?? 0, subtotal), deal = hand && !d ? null : bestDeal(lines.map((l) => ({ unit: l.price, qty: l.qty, total: l.total, category_id: l.category_id })), o.channel === "store" ? await running(db) : [], d ?? null, z ?? null, o.shipping);
+  const discount = deal ? deal.off : hand, code: string | null = deal?.code?.code ?? null, shipping = o.channel === "pos" ? 0 : deal ? deal.shipping : o.shipping ?? (z!.free_over !== null && subtotal - discount >= z!.free_over ? 0 : z!.fee);
+  if (code) await db.run("update discounts set uses = uses + 1 where id = $1", [d!.id]);
   const t = totals({ subtotal, discount, shipping, ...set } as any);
   const location = await defaultLocation(db);
   const customer = o.customer ?? (o.phone ? await upsertCustomer(db, { name: o.name || "زبون", phone: o.phone, city: o.city, address: o.address, source: o.channel, marketing: o.marketing }) : null);
@@ -83,10 +80,10 @@ export async function placeOrder(db: Db, o: NewOrder): Promise<{ id: string; num
   const number = await next(db, "order"), tok = token(18);
   const r = (await db.one(
     `insert into orders(number, token, channel, funnel_id, customer_id, payment, name, phone, city, address, note, zone_id, location_id,
-                        subtotal, discount, shipping, tax, total, tax_bp, tax_inclusive, discount_code, page_version, client_key)
-     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23) returning id`,
+                        subtotal, discount, shipping, tax, total, tax_bp, tax_inclusive, discount_code, page_version, client_key, offer_id, offer_name)
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25) returning id`,
     [number, tok, o.channel, o.funnel ?? null, customer, o.payment, o.name ?? "", o.phone ?? "", o.city ?? "", o.address ?? "", o.note ?? "", o.zone ?? null, location,
-      subtotal, discount, shipping, t.tax, t.total, set.tax_bp, set.tax_inclusive, code, o.version ?? "", o.key ?? null]))!;
+      subtotal, discount, shipping, t.tax, t.total, set.tax_bp, set.tax_inclusive, code, o.version ?? "", o.key ?? null, deal?.offer?.id ?? null, deal?.offer?.name_ar ?? ""]))!;
   for (const l of lines) await addLine(db, r.id, l);
   return { id: r.id, number, token: tok, total: t.total };
 }
@@ -122,7 +119,7 @@ export async function advance(db: Db, id: string, to: Status): Promise<Row> {
   if (!o) throw new UserError("الطلب غير موجود.", "The order does not exist.", 404);
   if (!NEXT[o.status as Status].includes(to)) throw new UserError("لا يمكن نقل الطلب إلى هذه الحالة.", "The order can't move to this status.", 409);
   if (o.payment === "card" && !o.paid_at && to === "confirmed") throw new UserError("الزبون لسا ما دفع بالبطاقة. إذا ما دفع خلال ساعة، الطلب بينلغي لحاله.", "The buyer has not paid by card yet. If they don't within an hour, the order is cancelled by itself.", 409);
-  const items = await db.all("select id, variant_id, qty, cost from order_items where order_id = $1", [id]);
+  const items = await db.all("select id, variant_id, qty, back, cost from order_items where order_id = $1", [id]);
   const ref = `#${o.number}`, cost = items.reduce((s, i) => s + i.cost, 0);
 
   if (to === "cancelled") {
@@ -141,17 +138,43 @@ export async function advance(db: Db, id: string, to: Status): Promise<Row> {
     if (o.paid_at) await post(db, `إرجاع دفعة ${ref}`, "refund", id, [["1100", o.total, 0], ["1010", 0, o.total]]);
   }
   if (to === "returned") {
-    await putBack(db, o, items);
-    const s = split(o);
-    // Money that already reached the shop goes out again; money still with the courier is simply no longer owed.
-    const from = o.payment === "cash" || o.settled_at ? "1000" : ["transfer", "card"].includes(o.payment) && o.paid_at ? "1010" : receivable(o);
+    // What went back before is already settled; this takes the rest.
+    const before = await sentBack(db, id), rest = items.filter((i) => i.qty > i.back).map((i) => ({ ...i, qty: i.qty - i.back, cost: i.cost - Math.round((i.cost * i.back) / i.qty) })), cost = rest.reduce((a, i) => a + i.cost, 0);
+    await putBack(db, o, rest);
+    const s = split(o), left = o.total - o.returned;
+    const from = refundFrom(o);
     await post(db, `مرتجع ${ref}، إشعار دائن لفاتورة ${o.invoice_no}`, "return", id,
-      [["4900", s.goods, 0], ["4010", s.ship, 0], ["2100", s.tax, 0], [from, 0, o.total], ["1200", cost, 0], ["5000", 0, cost]]);
+      [["4900", s.goods - before.goods, 0], ["4010", s.ship, 0], ["2100", s.tax - before.tax, 0], [from, 0, left], ["1200", cost, 0], ["5000", 0, cost]]);
   }
   if (to === "delivered") await earn(db, o);
   if (to === "returned") await undo(db, o);
   await db.run("update orders set status = $2, updated_at = now() where id = $1", [id, to]);
   return { ...o, status: to };
+}
+/** Money that already reached the shop goes out again; money still with the courier is simply no longer owed. */
+const refundFrom = (o: Row) => (o.payment === "cash" || o.settled_at ? "1000" : ["transfer", "card"].includes(o.payment) && o.paid_at ? "1010" : receivable(o));
+const sentBack = async (db: Db, order: string) => (await db.one("select coalesce(sum(goods),0)::bigint goods, coalesce(sum(tax),0)::bigint tax from credit_notes where order_id = $1", [order])) as { goods: number; tax: number };
+
+/** Some pieces come back and the rest stays sold. The buyer gets back what they really paid for those pieces, with their share of the discount. Delivery is not returned. */
+export async function returnPart(db: Db, id: string, back: Record<string, number>, restock: boolean): Promise<{ number: number; total: number }> {
+  const o = await db.one("select * from orders where id = $1 for update", [id]);
+  if (!o || o.status !== "delivered") throw new UserError("المرتجع بيتسجّل بعد ما الزبون يستلم.", "A return is recorded after the buyer receives the order.", 409);
+  const items = await db.all("select id, variant_id, name, qty, back, total, cost from order_items where order_id = $1 order by id", [id]), l = items.filter((i) => back[i.id] > 0).map((i) => ({ ...i, n: back[i.id] })) as (Row & { n: number })[];
+  if (!l.length) throw new UserError("اختر القطع اللي رجعت.", "Choose the pieces that came back.");
+  if (l.some((i) => i.n > i.qty - i.back)) throw new UserError("العدد أكثر من اللي مع الزبون.", "That is more than the buyer has.");
+  if (items.every((i) => (back[i.id] ?? 0) === i.qty - i.back)) throw new UserError("هيك رجع الطلب كله. استعمل «سجّل مرتجع كامل».", "That is the whole order. Use the full return.");
+  const net = (total: number) => (o.subtotal ? total - Math.round((o.discount * total) / o.subtotal) : 0), part = (v: number, n: number, q: number) => Math.round((v * n) / q);
+  const paid = l.reduce((s, i) => s + net(part(i.total, i.back + i.n, i.qty)) - net(part(i.total, i.back, i.qty)), 0), tax = taxOn(paid, o.tax_bp, o.tax_inclusive), goods = o.tax_inclusive ? paid - tax : paid, total = goods + tax;
+  const items2 = l.map((i) => ({ variant_id: i.variant_id, qty: i.n, cost: part(i.cost, i.back + i.n, i.qty) - part(i.cost, i.back, i.qty) })), cost = items2.reduce((s, i) => s + i.cost, 0);
+  // Broken pieces do not go back on the shelf: their cost stays a cost.
+  if (restock) await putIn(db, o.location_id, items2.map((i) => ({ variant_id: i.variant_id, qty: i.qty, value: i.cost })), "return", `#${o.number}`);
+  const number = await next(db, "credit");
+  await post(db, `مرتجع جزئي ${number}، إشعار دائن لفاتورة ${o.invoice_no}`, "return", id, [["4900", goods, 0], ["2100", tax, 0], [refundFrom(o), 0, total], ...(restock ? [["1200", cost, 0], ["5000", 0, cost]] as Line[] : [])]);
+  await db.run("insert into credit_notes(number, order_id, items, goods, tax, total, restocked) values ($1,$2,$3,$4,$5,$6,$7)", [number, id, JSON.stringify(l.map((i) => ({ name: i.name, qty: i.n }))), goods, tax, total, restock]);
+  for (const i of l) await db.run("update order_items set back = back + $2 where id = $1", [i.id, i.n]);
+  await db.run("update orders set returned = returned + $2, updated_at = now() where id = $1", [id, total]);
+  await undo(db, o, o.subtotal - o.discount > 0 ? paid / (o.subtotal - o.discount) : 0);
+  return { number, total };
 }
 async function fixCost(db: Db, o: Row, items: Row[]): Promise<number> {
   const costs = await takeOut(db, o.location_id, items as any, `#${o.number}`, true);
@@ -193,7 +216,7 @@ export async function markPaid(db: Db, id: string) {
 }
 /** The courier hands over cash for many orders at once and keeps its fee. */
 export async function settle(db: Db, ids: string[], fee: number, to: "1000" | "1010") {
-  const os = await db.all("select id, total from orders where id = any($1::uuid[]) and payment = 'cod' and status = 'delivered' and settled_at is null order by id for update", [ids]);
+  const os = await db.all("select id, total - returned total from orders where id = any($1::uuid[]) and payment = 'cod' and status = 'delivered' and settled_at is null order by id for update", [ids]);
   if (!os.length || os.length !== new Set(ids).size) throw new UserError("بعض الطلبات تمت تسويتها. حدّث الصفحة.", "Some orders were already settled. Refresh the page.", 409);
   const sum = os.reduce((s, o) => s + o.total, 0);
   if (fee < 0 || fee > sum) throw new UserError("أجرة التوصيل أكبر من المبلغ.", "The courier fee is more than the amount.");

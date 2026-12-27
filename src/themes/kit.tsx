@@ -4,7 +4,7 @@ import type { Child } from "hono/jsx";
 import type { Row } from "../db.ts";
 import { decimals, money } from "../core/util.ts";
 export { word } from "../web/http.tsx";
-import { imageUrl, pick, whatsapp, word, type C, type Lang } from "../web/http.tsx";
+import { fmtDate, imageUrl, pick, whatsapp, word, type C, type Lang } from "../web/http.tsx";
 import type { Look } from "./look.ts";
 import { readable, type Section, type Theme } from "./index.ts";
 
@@ -14,8 +14,8 @@ const SIZES: Record<string, [number, number]> = JSON.parse(readFileSync(new URL(
 
 export interface Ctx { c: C; lang: Lang; t: (a: string, e: string) => string; base: string; set: Row; store: Row; th: Theme; cartCount: number; cats: Row[]; preview: boolean; q: string; rules: Map<string, string>; look: Look; /** Style of parts with their own colours, made by sectionCss. */ dress: string[] }
 export interface HomeData { featured: Row[]; fresh: Row[]; all: Row[]; vars: Map<string, Row[]> }
-export interface ListData { list: Row[]; cat: string; q: string; sort: string; title: string; vars: Map<string, Row[]> }
-export interface ProductData { p: Row; vs: Row[]; first: Row; any: boolean; more: Row[]; zone: Row | null }
+export interface ListData { list: Row[]; cat: string; q: string; sort: string; title: string; vars: Map<string, Row[]>; filter?: { min: number | null; max: number | null; stock: boolean; sale: boolean; opts: string[]; used: number; facets: { name: string; values: string[] }[] } }
+export interface ProductData { p: Row; vs: Row[]; first: Row; any: boolean; more: Row[]; zone: Row | null; reviews: Row[]; offers: string[] }
 export interface CartData { lines: Row[]; sum: number }
 export interface Skin {
   Head: (p: { x: Ctx }) => Child; Foot: (p: { x: Ctx }) => Child;
@@ -80,17 +80,35 @@ export const Contact = ({ x }: { x: Ctx }) => { const s = x.set, wa = s.phone &&
 export const Legal = ({ x }: { x: Ctx }) => <><a href={go(x, "/page/delivery")}>{x.t("التوصيل والإرجاع", "Delivery and returns")}</a><a href={go(x, "/page/privacy")}>{x.t("الخصوصية", "Privacy")}</a><LangLink x={x} /></>;
 
 // ── price and buying ──
-export const Price = ({ x, p }: { x: Ctx; p: Row }) => <span class="price">{p.max_price > p.price && <small>{x.t("من", "from")} </small>}<b>{cash(x, p.price)}</b>{p.compare_at && <s>{cash(x, p.compare_at)}</s>}</span>;
+export const STAR = <svg viewBox="0 0 24 24" class="star" aria-hidden="true"><path d="M12 2.8l2.8 6 6.5.8-4.800 4.500 1.300 6.500-5.800-3.300-5.800 3.300 1.300-6.500L2.700 9.600l6.500-.8z" /></svg>;
+/** Five stars filled up to the average. The number is always written too. */
+export const Stars = ({ x, n }: { x: Ctx; n: number }) => <span class={`rate ${vars(x, { part: `${Math.round(n * 20)}%` })}`} role="img" aria-label={x.t(`${n} من 5`, `${n} out of 5`)}><span>{[1, 2, 3, 4, 5].map(() => STAR)}</span><span>{[1, 2, 3, 4, 5].map(() => STAR)}</span></span>;
+export const Price = ({ x, p }: { x: Ctx; p: Row }) => <span class="price">{p.votes > 0 && <span class="votes">{STAR}<b>{p.stars}</b> <small>({p.votes})</small></span>}{p.max_price > p.price && <small>{x.t("من", "from")} </small>}<b>{cash(x, p.price)}</b>{p.compare_at && <s>{cash(x, p.compare_at)}</s>}</span>;
 export const BigPrice = ({ x, v }: { x: Ctx; v: Row }) => <p class="price big" data-price><b>{cash(x, v.price)}</b>{v.compare_at && <s>{cash(x, v.compare_at)}</s>}</p>;
 export const Stepper = ({ x, name = "qty", value = 1, min = 1, attrs = {} }: { x: Ctx; name?: string; value?: number; min?: number; attrs?: Record<string, string> }) => <span class="stepper"><button type="button" data-step="1" aria-label={x.t("زيد واحد", "One more")}>{I.plus}</button><input type="number" name={name} value={value} min={min} max="999" inputmode="numeric" aria-label={x.t("الكمية", "Quantity")} {...attrs} /><button type="button" data-step="-1" aria-label={x.t("نقّص واحد", "One less")}>{I.minus}</button></span>;
+// Colours people really write, so a small dot can stand beside the word. An unknown word simply has no dot.
+const DOTS: [RegExp, string][] = [[/أسود|سوداء|black/i, "#17171a"], [/أبيض|بيضاء|white/i, "#ffffff"], [/كحلي|navy/i, "#1c2a57"], [/سماوي|sky/i, "#8cc7ea"], [/أزرق|زرقاء|blue/i, "#2a5bd0"], [/زيتي|olive/i, "#66702f"], [/أخضر|خضراء|green/i, "#2f8a4c"], [/نبيتي|عنابي|خمري|burgundy|maroon/i, "#6e1a2d"], [/أحمر|حمراء|red/i, "#cf2a27"], [/برتقالي|orange/i, "#ef7d22"], [/أصفر|yellow/i, "#f3c92c"], [/ذهبي|gold/i, "#c9a24b"], [/فضي|silver/i, "#c3c7cc"], [/رمادي|سكني|grey|gray/i, "#8b8e94"], [/بيج|beige/i, "#dcc9a8"], [/جملي|camel/i, "#b98750"], [/بنّ?ي|brown/i, "#6b432a"], [/زهري|وردي|pink/i, "#f09cb7"], [/فوشي|fuchsia/i, "#d1267f"], [/بنفسجي|موف|purple/i, "#7446a8"]];
+export const dot = (s: string) => DOTS.find(([r]) => r.test(s))?.[1] ?? "";
+const Choice = ({ x, name, v, on, out, attrs = {} }: { x: Ctx; name: string; v: string; on: boolean; out: boolean; attrs?: Record<string, string> }) => { const c = dot(v); return <label class={out ? "out" : ""}><input type="radio" name={name} value={attrs.value ?? v} checked={on} {...attrs} /><span class={c && "hasdot"}>{c && <i class={vars(x, { dot: c })}></i>}{word(x.lang, v)}</span></label>; };
 /** The buying form of a product page. The template gives it a look and may put its own parts inside. */
 export function Buy({ x, d, legend, add, children, noqty }: { x: Ctx; d: ProductData; legend?: string; add?: string; children?: Child; noqty?: boolean }) {
-  const { t } = x, { vs, first } = d;
-  return <form method="post" action={go(x, "/cart")} data-ajax data-stay class="buyform" id="buy">
-    {vs.length > 1 ? <fieldset class="opts"><legend>{legend ?? (word(x.lang, d.p.option_name) || t("اختر", "Choose"))}</legend><div>{vs.map((v) => <label><input type="radio" name="variant" value={v.id} checked={v.id === first.id} disabled={v.free <= 0} data-price={cash(x, v.price)} data-old={v.compare_at ? cash(x, v.compare_at) : ""} /><span>{word(x.lang, v.title)}</span></label>)}</div></fieldset> : <input type="hidden" name="variant" value={first.id} />}
+  const { t } = x, { vs, first, p } = d, uniq = (k: string) => [...new Set(vs.map((v) => v[k] as string))], pair = vs.length > 1 && vs.every((v) => v.o1 && v.o2), gone = vs.filter((v) => v.free <= 0);
+  const prices = (v: Row) => ({ "data-price": cash(x, v.price), "data-old": v.compare_at ? cash(x, v.compare_at) : "" });
+  return <>{(p.votes > 0 || d.offers.length > 0) && <div class="proof">{p.votes > 0 && <a class="sum5" href="#reviews"><Stars x={x} n={p.stars} /><b>{p.stars}</b> <span>{t(p.votes === 1 ? "تقييم واحد" : p.votes === 2 ? "تقييمين" : p.votes < 11 ? `${p.votes} تقييمات` : `${p.votes} تقييم`, `${p.votes} ${p.votes === 1 ? "review" : "reviews"}`)}</span></a>}{d.offers.map((o) => <span class="gift">{o}</span>)}</div>}
+  <form method="post" action={go(x, "/cart")} data-ajax data-stay class="buyform" id="buy" data-map={pair ? JSON.stringify(vs.map((v) => [v.o1, v.o2, v.id, v.free > 0 ? 1 : 0, cash(x, v.price), v.compare_at ? cash(x, v.compare_at) : ""])) : undefined}>
+    {pair ? <><input type="hidden" name="product" value={p.id} />{(["o1", "o2"] as const).map((k) => <fieldset class="opts"><legend>{word(x.lang, k === "o1" ? p.option_name : p.option2_name) || t("اختر", "Choose")}</legend><div>{uniq(k).map((o) => <Choice x={x} name={k} v={o} on={o === first[k]} out={!vs.some((v) => v[k] === o && v.free > 0 && (k === "o1" || v.o1 === first.o1))} />)}</div></fieldset>)}</>
+      : vs.length > 1 ? <fieldset class="opts"><legend>{legend ?? (word(x.lang, p.option_name) || t("اختر", "Choose"))}</legend><div>{vs.map((v) => <Choice x={x} name="variant" v={v.title} on={v.id === first.id} out={v.free <= 0} attrs={{ value: v.id, ...prices(v), ...(v.free > 0 ? {} : { "data-out": "1" }) }} />)}</div></fieldset> : <input type="hidden" name="variant" value={first.id} />}
     {children}
-    {d.any ? <div class="add">{!noqty && <Stepper x={x} />}<button class="btn">{add ?? t("أضف للسلة", "Add to cart")}</button><button class="btn ghost" name="now" value="1">{t("اطلب الآن", "Order now")}</button></div> : <p class="soldout">{t("خلص حاليًا. احكي معنا ومنخبرك لما يرجع.", "Sold out for now. Talk to us and we tell you when it is back.")}</p>}
-    <p class="err" role="alert" hidden></p></form>;
+    {d.any ? <div class="add">{!noqty && <Stepper x={x} />}<button class="btn">{add ?? t("أضف للسلة", "Add to cart")}</button><button class="btn ghost" name="now" value="1">{t("اطلب الآن", "Order now")}</button></div> : <p class="soldout">{t("خلص حاليًا.", "Sold out for now.")}</p>}
+    <p class="err" role="alert" hidden></p></form>
+  {gone.length > 0 && <details class="wait" open={!d.any}><summary>{d.any ? t("خيارك خلص؟ خبّروني لما يرجع", "Yours is sold out? Tell me when it is back") : t("خبّروني لما يرجع", "Tell me when it is back")}</summary><form method="post" action={go(x, "/wait")} data-ajax>{gone.length > 1 || d.any ? <select name="variant" aria-label={t("الخيار", "Option")}>{gone.map((v) => <option value={v.id}>{word(x.lang, v.title) || nameOf(x, p)}</option>)}</select> : <input type="hidden" name="variant" value={gone[0].id} />}<input name="phone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" required placeholder={x.store.country === "PS" ? "0599 123 456" : "0791 234 567"} aria-label={t("رقم الهاتف", "Phone number")} /><button class="btn">{t("خبّروني", "Tell me")}</button><small>{t("رسالة وحدة بس، ورقمك ما بينستعمل لشي ثاني.", "One message only. Your number is used for nothing else.")}</small><p class="err" role="alert" hidden></p></form></details>}</>;
+}
+/** What buyers said. Every one comes from an order that was delivered, and the page says so. */
+export function Reviews({ x, p, l }: { x: Ctx; p: Row; l: Row[] }) {
+  const { t } = x; if (!l.length) return null;
+  const part = (n: number) => Math.round((l.filter((r) => r.stars === n).length / l.length) * 100);
+  return <section class="reviews" id="reviews"><header><h2>{t("شو حكوا اللي اشتروه", "What buyers say")}</h2><p class="avg"><b>{p.stars}</b><Stars x={x} n={p.stars} /><span>{t(`من ${p.votes} طلب تسلّم`, `from ${p.votes} delivered ${p.votes === 1 ? "order" : "orders"}`)}</span></p><ul class="split5">{[5, 4, 3, 2, 1].map((n) => <li><span>{n}</span><i class={vars(x, { part: `${part(n)}%` })}></i><small>{part(n)}%</small></li>)}</ul></header>
+    <ul class="said5">{l.filter((r) => r.body || l.length < 6).slice(0, 24).map((r) => <li><Stars x={x} n={r.stars} />{r.body && <p>{r.body}</p>}<small><b>{r.name}</b> · {fmtDate(r.created_at, x.lang)}</small>{r.reply && <blockquote><b>{nameOf(x, x.set)}</b><p>{r.reply}</p></blockquote>}</li>)}</ul></section>;
 }
 /** One button that adds a product with no options, or opens the product when there is something to choose. */
 export function Quick({ x, p, label, v }: { x: Ctx; p: Row; label?: Child; v?: Row }) {
@@ -107,7 +125,17 @@ export const PLACEHOLDER = { ar: "اكتب هون كيف بدأ متجرك، و�
 export const storyText = (x: Ctx, s: any) => L(x, s, "text") || (x.preview ? x.t(PLACEHOLDER.ar, PLACEHOLDER.en) : null);
 export const source = (s: Extract<Section, { type: "products" }>, d: HomeData) => (s.cat ? d.all.filter((p) => p.cat_slug === s.cat) : s.source === "featured" && d.featured.length ? d.featured : s.source === "all" ? d.all : d.fresh).slice(0, s.count);
 export const Faq = ({ x, s }: { x: Ctx; s: any }) => <>{pairs(L(x, s, "items")).map(([a, b]) => <details><summary>{a}</summary><p>{b}</p></details>)}</>;
-export const Sorter = ({ x, d }: { x: Ctx; d: ListData }) => <form class="sorter">{d.cat && <input type="hidden" name="cat" value={d.cat} />}{d.q && <input type="hidden" name="q" value={d.q} />}{x.q && x.q.split("&").map((kv) => { const [k, v] = kv.split("="); return <input type="hidden" name={k} value={decodeURIComponent(v)} />; })}<select name="sort" aria-label={x.t("الترتيب", "Sort")} data-submit>{[["new", x.t("الأحدث", "Newest")], ["low", x.t("الأرخص أول", "Lowest price")], ["high", x.t("الأغلى أول", "Highest price")]].map(([v, l]) => <option value={v} selected={v === d.sort}>{l}</option>)}</select><noscript><button>{x.t("رتّب", "Sort")}</button></noscript></form>;
+const Keep = ({ x, d }: { x: Ctx; d: ListData }) => <>{d.cat && <input type="hidden" name="cat" value={d.cat} />}{d.q && <input type="hidden" name="q" value={d.q} />}{x.q && x.q.split("&").map((kv) => { const [k, v] = kv.split("="); return <input type="hidden" name={k} value={decodeURIComponent(v)} />; })}</>;
+/** Order and filters in one form, so choosing one keeps the other. Works without scripts. */
+export function Sorter({ x, d }: { x: Ctx; d: ListData }) {
+  const { t } = x, f = d.filter, dec = decimals(x.store.currency), num = (v: number | null | undefined) => (v === null || v === undefined ? "" : String(v / 10 ** dec));
+  return <form class="sorter"><Keep x={x} d={d} />
+    {f && !x.q.endsWith("&sample=1") && <details class="filter"><summary class={f.used ? "on" : ""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 9.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5zM8 19.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z" /></svg>{t("فلتر", "Filter")}{f.used > 0 && <b>{f.used}</b>}</summary><div class="fbox"><fieldset><legend>{t("السعر", "Price")}</legend><div class="fromto"><input name="min" inputmode="decimal" dir="ltr" value={num(f.min)} placeholder={t("من", "From")} aria-label={t("أقل سعر", "Lowest price")} /><input name="max" inputmode="decimal" dir="ltr" value={num(f.max)} placeholder={t("إلى", "To")} aria-label={t("أعلى سعر", "Highest price")} /></div></fieldset>
+      {f.facets.map((g) => <fieldset><legend>{word(x.lang, g.name)}</legend><div class="chips">{g.values.map((v) => { const c = dot(v); return <label><input type="checkbox" name="o" value={v} checked={f.opts.includes(v)} /><span class={c && "hasdot"}>{c && <i class={vars(x, { dot: c })}></i>}{word(x.lang, v)}</span></label>; })}</div></fieldset>)}
+      <label class="tick"><input type="checkbox" name="stock" value="1" checked={f.stock} /><span>{t("المتوفر بس", "In stock only")}</span></label><label class="tick"><input type="checkbox" name="sale" value="1" checked={f.sale} /><span>{t("عليه خصم", "On sale")}</span></label>
+      <div class="fgo"><button class="btn">{t("اعرض النتائج", "Show results")}</button>{f.used > 0 && <a href={go(x, `/shop${d.cat ? `?cat=${encodeURIComponent(d.cat)}` : ""}`)}>{t("شيل الفلتر", "Clear")}</a>}</div></div></details>}
+    <select name="sort" aria-label={t("الترتيب", "Sort")} data-submit>{[["new", t("الأحدث", "Newest")], ["best", t("الأكثر مبيعًا", "Best selling")], ["low", t("الأرخص أول", "Lowest price")], ["high", t("الأغلى أول", "Highest price")]].map(([v, l]) => <option value={v} selected={v === d.sort}>{l}</option>)}</select><noscript><button>{t("رتّب", "Sort")}</button></noscript></form>;
+}
 export const Nothing = ({ x }: { x: Ctx }) => <p class="empty">{x.t("ما لقينا شي بهالاسم. جرّب كلمة ثانية، أو", "Nothing by that name. Try another word, or")} <a href={go(x, "/shop")}>{x.t("شوف كل المنتجات", "see all products")}</a>.</p>;
 
 // ── parts that several templates say in the same way ──

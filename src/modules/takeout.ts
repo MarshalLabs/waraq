@@ -4,7 +4,8 @@ import { join } from "node:path";
 import { config } from "../config.ts";
 import { KEEP_DAYS } from "../core/auth.ts";
 import { decimals } from "../core/util.ts";
-import { iam, type Db, type Row } from "../db.ts";
+import { iam, withTenant, type Db, type Row } from "../db.ts";
+import { KEEP_BASKET } from "./reach.ts";
 
 /** Text that starts like a formula is disarmed, so a buyer's name can't run something on the owner's computer. */
 export const cell = (v: unknown) => { let s = v === null || v === undefined ? "" : v instanceof Date ? v.toISOString() : typeof v === "object" ? JSON.stringify(v) : String(v); if (typeof v === "string" && /^[=+\-@\t\r]/.test(s) && !/^\+\d{8,15}$/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };
@@ -21,6 +22,11 @@ export async function takeout(db: Db, currency: string): Promise<{ name: string;
     await get("purchases", "select to_jsonb(p) - 'tenant_id' as purchase from purchases p"), await get("suppliers", "select to_jsonb(s) - 'tenant_id' as supplier from suppliers s"),
     await get("accounts", "select j.id entry, j.day, j.memo, l.account, $l.debit, $l.credit from journal j join journal_lines l on l.entry_id = j.id order by j.id"),
     await get("quotes", "select number, name, phone, state, $total, good_until, items from quotes order by number"),
+    await get("reviews", "select p.name_ar product, o.number as order_number, r.stars, r.body, r.name, r.state, r.reply, r.created_at from reviews r join products p on p.id = r.product_id join orders o on o.id = r.order_id order by r.created_at"),
+    await get("offers", "select name_ar, kind, buy, give, $min_spend, reward, value, starts_on, ends_on, active from offers order by created_at"),
+    await get("credit-notes", "select n.number, o.number as order_number, n.items, $n.goods, $n.tax, $n.total, n.restocked, n.created_at from credit_notes n join orders o on o.id = n.order_id order by n.number"),
+    await get("baskets", "select phone, name, $total, created_at, order_id is not null as ordered from baskets order by created_at"), await get("waiting", "select w.phone, p.name_ar product, v.title as option, w.created_at, w.told_at from waiters w join variants v on v.id = w.variant_id join products p on p.id = v.product_id order by w.created_at"),
+    await get("couriers", "select name, phone, track, active from couriers order by name"), await get("staff", "select name, job, phone, $salary, started, active from staff order by name"), await get("payslips", "select s.name, p.month, $p.base, $p.extra, $p.cut, $p.advance, $p.net, p.created_at from payslips p join staff s on s.id = p.staff_id order by p.created_at"),
     await get("activity", "select at, action, target, detail from audit_log order by id"),
   ];
 }
@@ -35,3 +41,5 @@ export async function eraseClosed(): Promise<number> {
   }
   return l.length;
 }
+/** Baskets nobody came back for leave after 30 days, also in a shop that gets no visitors. */
+export async function dropOldBaskets() { for (const t of await iam.all("select id from iam.tenants where status <> 'closed'")) await withTenant(t.id, null, (d) => d.run("delete from baskets where order_id is null and updated_at < now() - make_interval(days => $1)", [KEEP_BASKET])); }

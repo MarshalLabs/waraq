@@ -13,6 +13,7 @@ import { goods } from "./web/admin/goods.tsx";
 import { people } from "./web/admin/people.tsx";
 import { shop } from "./web/admin/shop.tsx";
 import { studio } from "./web/admin/studio.tsx";
+import { grow } from "./web/admin/grow.tsx";
 import { office } from "./web/admin/office.tsx";
 import { shopAt } from "./modules/domains.ts";
 import { iam } from "./db.ts";
@@ -63,7 +64,7 @@ app.use("/app/products/*", gallery); app.use("/app/*", async (c, next) => c.req.
 app.route("/s/:slug", store);
 app.use("/app/*", language, sameOrigin, signedIn); app.use("/app", language, sameOrigin, signedIn);
 app.route("/app/customers", people);
-app.route("/app", office); app.route("/app", sell); app.route("/app", goods); app.route("/app", shop); app.route("/app", studio);
+app.route("/app", grow); app.route("/app", office); app.route("/app", sell); app.route("/app", goods); app.route("/app", shop); app.route("/app", studio);
 for (const p of ["/", "/signup", "/login", "/mfa", "/logout", "/invite/*", "/forgot", "/reset/*", "/verify/*"]) app.use(p, language, sameOrigin);
 app.route("/", pub);
 

@@ -2,13 +2,14 @@
 import { config } from "../config.ts";
 import { money } from "../core/util.ts";
 import { iam, withTenant } from "../db.ts";
+import { tellAds } from "./ads.ts";
 import { fileInvoice } from "./jofotara.ts";
 import { queue } from "./outbox.ts";
 import { tellBuyer } from "./whatsapp.ts";
 
 export async function after(tenant: string, order: string, status: string) {
   try {
-    await tellBuyer(tenant, order, status); await fileInvoice(tenant, order, status);
+    await tellBuyer(tenant, order, status); await fileInvoice(tenant, order, status); await tellAds(tenant, order, status);
     if (status === "new" && config.smtp) await tellOwner(tenant, order);
   } catch (e: any) { console.error(JSON.stringify({ at: new Date().toISOString(), error: `after order: ${e.message}` })); }
 }

@@ -3,7 +3,7 @@ import { UserError } from "../core/util.ts";
 
 export const CHART: [string, string, string, string][] = [
   ["1000", "الصندوق", "Cash", "asset"], ["1010", "البنك وكليك", "Bank and CliQ", "asset"],
-  ["1100", "ذمم الزبائن", "Owed by customers", "asset"], ["1110", "عند شركات التوصيل", "Held by couriers", "asset"],
+  ["1100", "ذمم الزبائن", "Owed by customers", "asset"], ["1110", "عند شركات التوصيل", "Held by couriers", "asset"], ["1120", "سلف الموظفين", "Staff advances", "asset"],
   ["1200", "المخزون", "Stock", "asset"], ["1210", "بضاعة في الطريق", "Goods on the way", "asset"],
   ["1300", "ضريبة مدفوعة", "Tax paid on purchases", "asset"],
   ["2000", "ذمم الموردين", "Owed to suppliers", "liability"], ["2100", "ضريبة مستحقة", "Tax collected", "liability"],

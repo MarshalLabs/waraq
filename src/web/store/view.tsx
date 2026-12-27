@@ -53,11 +53,11 @@ export function Home({ x, sections, d }: { x: Ctx; sections: Section[]; d: HomeD
 export const Dressed = ({ x, sections, draw }: { x: Ctx; sections: Section[]; draw: (s: Section) => Child }) => <>{sections.map((s, i) => { const part = draw(s); x.dress.push(sectionCss(i, s.look, x.look.ink ?? x.th.ink)); return part && <div class={`sct s${i} is-${s.type}`} data-sec={i}>{part}</div>; })}</>;
 
 /** The order form. Same fields in the cart checkout and on sales pages: name, phone, area, address. */
-export function OrderFields({ x, zones, v = {} }: { x: Ctx; zones: Row[]; v?: Record<string, string> }) {
+export function OrderFields({ x, zones, v = {}, keep }: { x: Ctx; zones: Row[]; v?: Record<string, string>; keep?: boolean }) {
   const { t } = x, k = `w${randomInt(1e6)}`;
   return <>
     <label>{t("الاسم", "Name")}<input name="name" required maxlength={120} autocomplete="name" value={v.name} /></label>
-    <label>{t("رقم الهاتف", "Phone number")}<input name="phone" required type="tel" inputmode="tel" autocomplete="tel" dir="ltr" placeholder={x.store.country === "PS" ? "0599 123 456" : "0791 234 567"} value={v.phone} /><small>{t("بنتصل فيك لتأكيد الطلب.", "We call you to confirm the order.")}</small></label>
+    <label>{t("رقم الهاتف", "Phone number")}<input name="phone" required type="tel" inputmode="tel" autocomplete="tel" dir="ltr" placeholder={x.store.country === "PS" ? "0599 123 456" : "0791 234 567"} value={v.phone} /><small>{keep ? t("بنتصل فيك لتأكيد الطلب. وبنحفظ سلتك مع رقمك، عشان ترجعلها إذا انقطعت.", "We call you to confirm the order. We keep your basket with your number, so you can come back to it.") : t("بنتصل فيك لتأكيد الطلب.", "We call you to confirm the order.")}</small></label>
     <fieldset class="zones"><legend>{t("منطقة التوصيل", "Delivery area")}</legend>{zones.map((z, i) => <label class="pickone"><input type="radio" name="zone" value={z.id} required checked={i === 0} data-fee={z.fee} data-free={z.free_over ?? ""} /><span>{pick(x.lang, z, "name")}{z.days && <small> {t(`خلال ${z.days} أيام`, `within ${z.days} days`)}</small>}</span><b>{z.fee ? cash(x, z.fee) : t("مجاني", "Free")}</b></label>)}</fieldset>
     <label>{t("العنوان بالتفصيل", "Full address")}<textarea name="address" required rows={2} maxlength={300} autocomplete="street-address" placeholder={t("المدينة، الحي، الشارع، رقم البناية", "City, area, street, building")}>{v.address}</textarea></label>
     <div class="trap" aria-hidden="true"><label for={k}>Website</label><input id={k} name="website" tabindex={-1} autocomplete="off" /></div>
